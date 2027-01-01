@@ -44,8 +44,8 @@ for (const f of files) {
   const txt = fs.readFileSync(f, "utf8");
   const rel = path.relative(targetSrc, f);
 
-  if (txt.includes("rbxassetid://")) {
-    errors.push(`${rel}: contains rbxassetid:// reference`);
+  if (txt.includes("rbxassetid://") && path.basename(f) !== "AssetRegistry.luau") {
+    errors.push(`${rel}: contains rbxassetid:// reference (only allowed in AssetRegistry.luau)`);
   }
 
   if (rel.startsWith("client" + path.sep)) {

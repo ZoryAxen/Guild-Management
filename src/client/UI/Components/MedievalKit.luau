@@ -120,15 +120,15 @@ local function placeCornerRivets(panel: Frame, color: Color3)
 	end
 end
 
-local function placeBracketCorners(card: Frame, color: Color3)
-	local tlH = Theme.MakeFrame(card, UDim2.new(0, 12, 0, 2), UDim2.new(0, 0, 0, 0), color, 0.1)
-	local tlV = Theme.MakeFrame(card, UDim2.new(0, 2, 0, 12), UDim2.new(0, 0, 0, 0), color, 0.1)
-	local brH = Theme.MakeFrame(card, UDim2.new(0, 12, 0, 2), UDim2.new(1, -12, 1, -2), color, 0.1)
-	local brV = Theme.MakeFrame(card, UDim2.new(0, 2, 0, 12), UDim2.new(1, -2, 1, -12), color, 0.1)
-	tlH.ZIndex = card.ZIndex + 3
-	tlV.ZIndex = card.ZIndex + 3
-	brH.ZIndex = card.ZIndex + 3
-	brV.ZIndex = card.ZIndex + 3
+local function placeBracketCorners(target: Frame, color: Color3)
+	local tlH = Theme.MakeFrame(target, UDim2.new(0, 10, 0, 2), UDim2.new(0, 0, 0, 0), color, 0.1)
+	local tlV = Theme.MakeFrame(target, UDim2.new(0, 2, 0, 10), UDim2.new(0, 0, 0, 0), color, 0.1)
+	local brH = Theme.MakeFrame(target, UDim2.new(0, 10, 0, 2), UDim2.new(1, -10, 1, -2), color, 0.1)
+	local brV = Theme.MakeFrame(target, UDim2.new(0, 2, 0, 10), UDim2.new(1, -2, 1, -10), color, 0.1)
+	tlH.ZIndex = target.ZIndex + 2
+	tlV.ZIndex = target.ZIndex + 2
+	brH.ZIndex = target.ZIndex + 2
+	brV.ZIndex = target.ZIndex + 2
 end
 
 local function resolveVariantColors(variant: ButtonVariant): (Color3, Color3, Color3)
@@ -376,7 +376,7 @@ function MedievalKit.ParchmentCard(
 	Theme.Corner(innerBorder, Theme.RadiusSharp)
 	Theme.Stroke(innerBorder, Color3.fromRGB(162, 134, 96), 1)
 
-	placeBracketCorners(card, Color3.fromRGB(110, 88, 61))
+	placeBracketCorners(innerBorder, Color3.fromRGB(110, 88, 61))
 
 	local head = Theme.MakeFrame(card, UDim2.new(1, -16, 0, headerH), UDim2.new(0, 8, 0, 6), Theme.SurfaceParchment, 1)
 	head.ZIndex = card.ZIndex + 2
@@ -683,6 +683,62 @@ function MedievalKit.ModalFrame(
 	closeBtn.ZIndex = 51
 
 	return scrim, card, body, closeBtn
+end
+
+-- 11. Medieval Gold Coin Icon (wraps circularly masked AssetRegistry Icon:GoldCoin)
+function MedievalKit.GoldIcon(parent: Instance, sizePx: number, pos: UDim2?): Frame
+	return AssetRegistry.RenderSlot(parent, "Icon:GoldCoin", UDim2.new(0, sizePx, 0, sizePx), pos, { LockAspect = true })
+end
+
+-- 12. Gold Currency Display ([Coin Icon] 2,500)
+function MedievalKit.GoldAmount(
+	parent: Instance,
+	amount: number,
+	opts: {
+		SizePx: number?,
+		TextSize: number?,
+		Color: Color3?,
+		Prefix: string?,
+		Suffix: string?,
+		ShowSign: boolean?,
+		Size: UDim2?,
+		Pos: UDim2?,
+		AlignRight: boolean?,
+	}?
+): Frame
+	local iconPx = (opts and opts.SizePx) or 16
+	local txtSize = (opts and opts.TextSize) or 14
+	local col = (opts and opts.Color) or Theme.GoldBright
+	local rounded = math.floor(amount + 0.5)
+	local sign = if rounded < 0 then "-" elseif (opts and opts.ShowSign and rounded > 0) then "+" else ""
+	local s = tostring(math.abs(rounded))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if out:sub(1, 1) == "," then
+		out = out:sub(2)
+	end
+	local text = ((opts and opts.Prefix) or "") .. sign .. out .. ((opts and opts.Suffix) or "")
+
+	local row = Theme.MakeFrame(parent, (opts and opts.Size) or UDim2.new(0, 0, 0, math.max(iconPx, 20)), opts and opts.Pos, Theme.BgVoid, 1)
+	if not (opts and opts.Size) then
+		row.AutomaticSize = Enum.AutomaticSize.X
+	end
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 4)
+	if opts and opts.AlignRight then
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	end
+	layout.Parent = row
+
+	local icon = MedievalKit.GoldIcon(row, iconPx)
+	icon.LayoutOrder = 1
+	local lbl = Theme.MakeLabel(row, text, UDim2.new(0, 0, 0, 20), nil, txtSize, col, true, Enum.TextXAlignment.Left, Theme.FontUI)
+	lbl.AutomaticSize = Enum.AutomaticSize.X
+	lbl.TextWrapped = false
+	lbl.LayoutOrder = 2
+	return row
 end
 
 return MedievalKit

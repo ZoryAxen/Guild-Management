@@ -169,7 +169,7 @@ function StatCalculator.FormatDate(totalDay: number): string
 	return string.format("Year %d, Day %d", year, dayOfYear)
 end
 
-function StatCalculator.FormatGold(amount: number): string
+function StatCalculator.FormatNumber(amount: number): string
 	local rounded = math.floor(amount + 0.5)
 	local sign = if rounded < 0 then "-" else ""
 	local s = tostring(math.abs(rounded))
@@ -177,7 +177,11 @@ function StatCalculator.FormatGold(amount: number): string
 	if out:sub(1, 1) == "," then
 		out = out:sub(2)
 	end
-	return sign .. out .. "g"
+	return sign .. out
+end
+
+function StatCalculator.FormatGold(amount: number): string
+	return StatCalculator.FormatNumber(amount) .. " Gold"
 end
 
 function StatCalculator.DeepCopy<T>(orig: T): T

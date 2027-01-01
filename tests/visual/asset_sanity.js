@@ -25,7 +25,7 @@ function run() {
   const cfgFiles = walk(SRC_CFG);
   for (const file of [...uiFiles, ...cfgFiles]) {
     const text = fs.readFileSync(file, "utf8");
-    if (text.includes("rbxassetid://")) {
+    if (text.includes("rbxassetid://") && path.basename(file) !== "AssetRegistry.luau") {
       defects.push(`Forbidden rbxassetid:// placeholder in ${path.relative(ROOT, file)}`);
     }
   }

@@ -179,7 +179,8 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	-- ========================================================================
 	-- TOP CHROME (98px: 58px Primary Iron Bar + 39px Sub-Nav / Deadlines / Seals)
 	-- ========================================================================
-	local topChrome = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 98), nil, Theme.ChromeIron, 0.01)
+	-- Top Chrome (aligned 4px inset on left/right so every frame lines up pixel-for-pixel)
+	local topChrome = Theme.MakeFrame(chrome, UDim2.new(1, -8, 0, 98), UDim2.new(0, 4, 0, 0), Theme.ChromeIron, 0.01)
 	topChrome.ZIndex = 15
 	Theme.Corner(topChrome, Theme.RadiusFrame)
 	Theme.Stroke(topChrome, Theme.BorderGold, 1.2)
@@ -196,8 +197,10 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	AssetRegistry.RenderSlot(primaryBar, "Emblem:Guild", UDim2.new(0, 34, 0, 38), UDim2.new(0, 0, 0.5, -19))
 	local guildLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 212, 0, 20), UDim2.new(0, 42, 0, 1), 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
 	guildLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	local econLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 148, 0, 20), UDim2.new(0, 42, 0, 23), 14, Theme.Gold, true, Enum.TextXAlignment.Left, Theme.FontMono)
-	local rosterMiniLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 64, 0, 20), UDim2.new(0, 190, 0, 23), 14, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontMono)
+	local econCoin = MedievalKit.GoldIcon(primaryBar, 16, UDim2.new(0, 42, 0, 25))
+	econCoin.Name = "TopGoldCoin"
+	local econLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 128, 0, 20), UDim2.new(0, 62, 0, 23), 14, Theme.Gold, true, Enum.TextXAlignment.Left, Theme.FontUI)
+	local rosterMiniLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 64, 0, 20), UDim2.new(0, 192, 0, 23), 14, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontUI)
 
 	-- 6 Primary Ribbon Tabs inside recessed iron bar (558px)
 	local tabBar = Theme.MakeFrame(primaryBar, UDim2.new(0, 558, 0, 38), UDim2.new(0, 260, 0.5, -19), Theme.BgInset, 0)
@@ -214,7 +217,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	local tabWidgets: { [PrimaryTab]: { Button: TextButton, Badge: Frame?, BadgeLbl: TextLabel? } } = {}
 
 	-- Flex Command Search Box
-	local searchWrap = Theme.MakeFrame(primaryBar, UDim2.new(1, -1108, 0, 34), UDim2.new(0, 824, 0.5, -17), Theme.BgInset, 0)
+	local searchWrap = Theme.MakeFrame(primaryBar, UDim2.new(1, -1140, 0, 34), UDim2.new(0, 824, 0.5, -17), Theme.BgInset, 0)
 	searchWrap.ZIndex = 25
 	Theme.Corner(searchWrap, Theme.RadiusSharp)
 	Theme.Stroke(searchWrap, Theme.Border, 1)
@@ -251,12 +254,12 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	sdLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sdLayout.Parent = searchDropdown
 
-	-- Right Cluster: Tabular Calendar + Smart Clock Button + Settings (276px)
-	local rightCluster = Theme.MakeFrame(primaryBar, UDim2.new(0, 276, 1, 0), UDim2.new(1, -276, 0, 0), Theme.ChromeIron, 1)
-	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 96, 0, 20), UDim2.new(0, 0, 0, 2), 14, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontMono)
-	local statusLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 96, 0, 20), UDim2.new(0, 0, 0, 23), 14, Theme.Gold, false, Enum.TextXAlignment.Right, Theme.FontUI)
-	local continueBtn = MedievalKit.ForgedButton(rightCluster, "CONTINUE", UDim2.new(0, 130, 0, 38), UDim2.new(0, 102, 0.5, -19), { Variant = "Primary", TextSize = 14 })
-	local cfgBtn = MedievalKit.ForgedButton(rightCluster, "CFG", UDim2.new(0, 40, 0, 38), UDim2.new(1, -40, 0.5, -19), { Variant = "Iron", TextSize = 14 })
+	-- Right Cluster: Tabular Calendar + Smart Clock Button + Settings (306px, generous 12px gaps)
+	local rightCluster = Theme.MakeFrame(primaryBar, UDim2.new(0, 306, 1, 0), UDim2.new(1, -306, 0, 0), Theme.ChromeIron, 1)
+	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 98, 0, 20), UDim2.new(0, 0, 0, 2), 14, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontUI)
+	local statusLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 98, 0, 20), UDim2.new(0, 0, 0, 23), 14, Theme.Gold, false, Enum.TextXAlignment.Right, Theme.FontUI)
+	local continueBtn = MedievalKit.ForgedButton(rightCluster, "CONTINUE", UDim2.new(0, 138, 0, 38), UDim2.new(0, 110, 0.5, -19), { Variant = "Primary", TextSize = 14 })
+	local cfgBtn = MedievalKit.ForgedButton(rightCluster, "CFG", UDim2.new(0, 46, 0, 38), UDim2.new(1, -46, 0.5, -19), { Variant = "Iron", TextSize = 14 })
 	TooltipController.Bind(cfgBtn, "Display Settings", "Adjust UI scale, safe zones, colorblind palette, reduced motion, or open UI Style Gallery.", InputPromptService.GetPrompt("Settings"))
 
 	-- Secondary Bar (Sub-Nav | Top 2-3 Pinned Deadlines | Quick Seals)
@@ -267,7 +270,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	secondaryBar.ZIndex = 16
 	Theme.Padding(secondaryBar, 10, 4)
 
-	local subLinksRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.42, 0, 1, 0), nil, Theme.BgInset, 1)
+	local subLinksRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.37, 0, 1, 0), nil, Theme.BgInset, 1)
 	local slLayout = Instance.new("UIListLayout")
 	slLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -275,7 +278,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	slLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	slLayout.Parent = subLinksRow
 
-	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.36, 0, 1, 0), UDim2.new(0.42, 0, 0, 0), Theme.BgInset, 1)
+	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.34, 0, 1, 0), UDim2.new(0.37, 0, 0, 0), Theme.BgInset, 1)
 	local dlLayout = Instance.new("UIListLayout")
 	dlLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	dlLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -284,7 +287,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	dlLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	dlLayout.Parent = deadlinesRow
 
-	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.22, 0, 1, 0), UDim2.new(0.78, 0, 0, 0), Theme.BgInset, 1)
+	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.29, 0, 1, 0), UDim2.new(0.71, 0, 0, 0), Theme.BgInset, 1)
 	local srLayout = Instance.new("UIListLayout")
 	srLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	srLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -293,15 +296,15 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	srLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	srLayout.Parent = sealsRow
 
-	-- Main Content Canvas (leaves 36px at bottom for slim Chronicle footer)
-	local contentBasePos = UDim2.new(0, 0, 0, 105)
-	local content = Theme.MakeFrame(chrome, UDim2.new(1, 0, 1, -145), contentBasePos, Theme.DeskObsidian, 1)
+	-- Main Content Canvas (exact same 4px left/right inset as topChrome & chronicleBar)
+	local contentBasePos = UDim2.new(0, 4, 0, 105)
+	local content = Theme.MakeFrame(chrome, UDim2.new(1, -8, 1, -145), contentBasePos, Theme.DeskObsidian, 1)
 	content.ZIndex = 2
 
 	-- ========================================================================
 	-- SLIM COLLAPSIBLE CHRONICLE / WORLD FEED FOOTER (Non-Blocking)
 	-- ========================================================================
-	local chronicleBar = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 1, -34), Theme.ChromeIron, 0.02)
+	local chronicleBar = Theme.MakeFrame(chrome, UDim2.new(1, -8, 0, 34), UDim2.new(0, 4, 1, -34), Theme.ChromeIron, 0.02)
 	chronicleBar.ZIndex = 24
 	Theme.Corner(chronicleBar, Theme.RadiusSharp)
 	Theme.Stroke(chronicleBar, Theme.Border, 1)
@@ -326,7 +329,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		TextSize = 14,
 	})
 
-	local chronicleDrawer = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 176), UDim2.new(0, 0, 1, -212), Theme.SlateVellum, 0.01)
+	local chronicleDrawer = Theme.MakeFrame(chrome, UDim2.new(1, -8, 0, 176), UDim2.new(0, 4, 1, -212), Theme.SlateVellum, 0.01)
 	chronicleDrawer.ZIndex = 24
 	chronicleDrawer.Visible = false
 	Theme.Corner(chronicleDrawer, Theme.RadiusFrame)
@@ -404,8 +407,13 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		local lbl = Theme.MakeLabel(sealsRow, "SEALS", UDim2.new(0, 48, 0, 22), nil, 14, Theme.TextMuted, true, Enum.TextXAlignment.Right, Theme.FontUI)
 		lbl.LayoutOrder = 0
 		for idx, seal in ipairs(seals) do
-			local chip = MedievalKit.ForgedButton(sealsRow, seal.Label, UDim2.new(0, math.clamp(#seal.Label * 7 + 20, 62, 118), 0, 26), nil, { Variant = "Iron", TextSize = 14 })
+			local chip = MedievalKit.ForgedButton(sealsRow, seal.Label, UDim2.new(0, 0, 0, 26), nil, { Variant = "Iron", TextSize = 14 })
+			chip.AutomaticSize = Enum.AutomaticSize.X
 			chip.LayoutOrder = idx
+			local cPad = Instance.new("UIPadding")
+			cPad.PaddingLeft = UDim.new(0, 12)
+			cPad.PaddingRight = UDim.new(0, 12)
+			cPad.Parent = chip
 			chip.MouseButton1Click:Connect(function()
 				if seal.Kind == "Adventurer" then
 					TomeDrawer.OpenAdventurer(seal.TargetId)
@@ -530,7 +538,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		local sem = Theme.GetSemantic()
 		local netWk = state.WeeklyPassiveIncome - (state.WeeklyWages + state.WeeklyUpkeep)
 		guildLabel.Text = state.GuildName:upper()
-		econLabel.Text = string.format("%s (%s%s)", StatCalculator.FormatGold(state.Gold), if netWk >= 0 then "+" else "", StatCalculator.FormatGold(netWk))
+		econLabel.Text = string.format("%s (%s%s)", StatCalculator.FormatNumber(state.Gold), if netWk >= 0 then "+" else "", StatCalculator.FormatNumber(netWk))
 		econLabel.TextColor3 = if netWk >= 0 then Theme.GoldBright else sem.Danger
 		rosterMiniLabel.Text = string.format("%d/%d", #state.Roster, state.Modifiers.RosterCap)
 

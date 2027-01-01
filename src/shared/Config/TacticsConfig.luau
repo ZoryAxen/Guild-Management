@@ -474,7 +474,7 @@ local Tempos = {
 }
 
 local Gambits = {
-	{ Id = "None", Label = "None", ShortLabel = "-", Desc = "No automatic behavior; player commands manually." },
+	{ Id = "None", Label = "None", ShortLabel = "-", Desc = "No automatic behavior. Player commands manually." },
 	{ Id = "SaveBurstForBoss", Label = "Save Burst for Boss", ShortLabel = "Boss Burst", Desc = "Hold burst skills for the boss encounter." },
 	{ Id = "EmergencyHeal55", Label = "Emergency Heal 55%", ShortLabel = "Heal 55%", Desc = "Auto-heal an ally when HP drops below 55%." },
 	{ Id = "GuardLowestAlly", Label = "Guard Lowest Ally", ShortLabel = "Guard Ally", Desc = "Guard the ally with the lowest HP." },

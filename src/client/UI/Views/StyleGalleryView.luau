@@ -121,7 +121,7 @@ function StyleGalleryView.Render(container: Frame, onClose: () -> ())
 	bodyTxt.TextStrokeTransparency = 1
 	bodyTxt.TextYAlignment = Enum.TextYAlignment.Top
 
-	MedievalKit.ForgedButton(b4, "Accept 4,250g", UDim2.new(0.48, -2, 0, 38), UDim2.new(0, 0, 1, -40), { Variant = "Verdant" })
+	MedievalKit.ForgedButton(b4, "Accept 4,250 Gold", UDim2.new(0.48, -2, 0, 38), UDim2.new(0, 0, 1, -40), { Variant = "Verdant" })
 	MedievalKit.ForgedButton(b4, "Reject Offer", UDim2.new(0.48, -2, 0, 38), UDim2.new(0.52, 2, 1, -40), { Variant = "Crimson" })
 
 	-- Section 5: Progress Tracks & Asset Slot Fallbacks

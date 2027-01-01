@@ -79,7 +79,7 @@ local DungeonsConfig = {
 			},
 			Scouting = {
 				PrimaryDamage = "Blunt",
-				Summary = "Tight burial halls swarm with restless bones; Crypt Hounds hunt the weak while Ash Acolytes heal their allies. Pin the hounds, silence the acolytes, and finish fast.",
+				Summary = "Tight burial halls swarm with restless bones. Crypt Hounds hunt the weak while Ash Acolytes heal their allies. Pin the hounds, silence the acolytes, and finish fast.",
 				RecommendedCounters = {
 					"High-Def tank to pin Crypt Hounds",
 					"Focus Ash Acolytes before they heal allies",
@@ -93,7 +93,7 @@ local DungeonsConfig = {
 						AtkMult = 0.9,
 						DefMult = 1.1,
 						Trait = "Undead Resilience",
-						ThreatNote = "High defense, low damage; grinds parties down through attrition.",
+						ThreatNote = "High defense, low damage. Grinds parties down through attrition.",
 					},
 					{
 						Name = "Crypt Hound",
@@ -113,7 +113,7 @@ local DungeonsConfig = {
 						AtkMult = 1.0,
 						DefMult = 0.6,
 						Trait = "Dark Benediction",
-						ThreatNote = "Heals nearby enemies each round; interrupt or focus first.",
+						ThreatNote = "Heals nearby enemies each round. Interrupt or focus first.",
 						CanCharge = true,
 						ChargeName = "Unholy Bolt",
 					},
@@ -164,7 +164,7 @@ local DungeonsConfig = {
 			},
 			Scouting = {
 				PrimaryDamage = "Poison",
-				Summary = "Flooded vaults drip with lingering poison; Bog Trolls regenerate unless burned, and Bramble Stalkers ambush vulnerable units from the reeds. Cleanse early and bring fire.",
+				Summary = "Flooded vaults drip with lingering poison. Bog Trolls regenerate unless burned, and Bramble Stalkers ambush vulnerable units from the reeds. Cleanse early and bring fire.",
 				RecommendedCounters = {
 					"Poison resistance or cleansing for Marsh Miasma",
 					"Fire or acid damage to stop Bog Troll regeneration",
@@ -249,7 +249,7 @@ local DungeonsConfig = {
 			},
 			Scouting = {
 				PrimaryDamage = "Fire",
-				Summary = "Fortress defenders layer fire damage over time; Cinder Knights punish melee with their aura, Ember Archers pick off backliners, and Pyre Zealots buff allies at their own expense. Burst the zealots first.",
+				Summary = "Fortress defenders layer fire damage over time. Cinder Knights punish melee with their aura, Ember Archers pick off backliners, and Pyre Zealots buff allies at their own expense. Burst the zealots first.",
 				RecommendedCounters = {
 					"Interrupt Pyre Zealots before they buff allies",
 					"Fire resistance and aura-safe melee positioning",
@@ -274,7 +274,7 @@ local DungeonsConfig = {
 						AtkMult = 1.2,
 						DefMult = 0.6,
 						Trait = "Volley",
-						ThreatNote = "Rains fire from range; prioritize once engaged.",
+						ThreatNote = "Rains fire from range. Prioritize once engaged.",
 					},
 					{
 						Name = "Pyre Zealot",
@@ -283,7 +283,7 @@ local DungeonsConfig = {
 						AtkMult = 1.1,
 						DefMult = 0.5,
 						Trait = "Sacrificial Flame",
-						ThreatNote = "Damages itself to buff allies' attack; focus early.",
+						ThreatNote = "Damages itself to buff allies' attack. Focus early.",
 						CanCharge = true,
 						ChargeName = "Holy Pyre",
 					},
@@ -295,7 +295,7 @@ local DungeonsConfig = {
 					DamageMult = 2.0,
 					IsAoE = true,
 					Interruptible = true,
-					Description = "Fortress-wide fire barrage after a 4-round charge; the deadliest attack in the stronghold.",
+					Description = "Fortress-wide fire barrage after a 4-round charge. The deadliest attack in the stronghold.",
 					CounterHint = "Interrupt the charge or stack fire resistance and group heals.",
 				},
 				Hazard = {
@@ -349,7 +349,7 @@ local DungeonsConfig = {
 						AtkMult = 0.9,
 						DefMult = 1.2,
 						Trait = "Plating",
-						ThreatNote = "Very high defense; armor-piercing abilities ignore its plating.",
+						ThreatNote = "Very high defense. Armor-piercing abilities ignore its plating.",
 						CanCharge = true,
 						ChargeName = "Piston Slam",
 					},
@@ -381,7 +381,7 @@ local DungeonsConfig = {
 					DamageMult = 1.85,
 					IsAoE = true,
 					Interruptible = false,
-					Description = "Excavator Prime's core overloads after 3 rounds, dealing massive fire damage to all units; the blast cannot be interrupted.",
+					Description = "Excavator Prime's core overloads after 3 rounds, dealing massive fire damage to all units. The blast cannot be interrupted.",
 					CounterHint = "Spread to minimize splash and heal through the unavoidable blast.",
 				},
 				Hazard = {
@@ -444,7 +444,7 @@ local DungeonsConfig = {
 						AtkMult = 1.3,
 						DefMult = 0.5,
 						Trait = "Void Barrage",
-						ThreatNote = "Charges a powerful void bolt each round; interruptible.",
+						ThreatNote = "Charges a powerful void bolt each round. Interruptible.",
 						CanCharge = true,
 						ChargeName = "Void Lance",
 					},
@@ -455,7 +455,7 @@ local DungeonsConfig = {
 						AtkMult = 1.0,
 						DefMult = 1.0,
 						Trait = "Stone Skin",
-						ThreatNote = "Takes halved damage while perched; ground it with crowd control.",
+						ThreatNote = "Takes halved damage while perched. Ground it with crowd control.",
 					},
 				},
 				BossMechanic = {
@@ -532,7 +532,7 @@ local DungeonsConfig = {
 						AtkMult = 1.2,
 						DefMult = 0.6,
 						Trait = "Life Leech",
-						ThreatNote = "Heals itself on every hit; apply grievous wounds.",
+						ThreatNote = "Heals itself on every hit. Apply grievous wounds.",
 					},
 					{
 						Name = "Abyssal Caster",
@@ -593,7 +593,7 @@ local DungeonsConfig = {
 			},
 			Scouting = {
 				PrimaryDamage = "Cold",
-				Summary = "Freezing attrition dominates the vaults; Cryo Wyverns chill the front line, Ice Templars shield nearby allies, and Frost Revenants slow attackers. Break the wards first.",
+				Summary = "Freezing attrition dominates the vaults. Cryo Wyverns chill the front line, Ice Templars shield nearby allies, and Frost Revenants slow attackers. Break the wards first.",
 				RecommendedCounters = {
 					"Cold resistance to blunt the chill",
 					"Focus Ice Templars to drop their wards",
@@ -607,7 +607,7 @@ local DungeonsConfig = {
 						AtkMult = 1.1,
 						DefMult = 0.7,
 						Trait = "Numbing Touch",
-						ThreatNote = "Slows attack speed on hit; kite carefully.",
+						ThreatNote = "Slows attack speed on hit. Kite carefully.",
 					},
 					{
 						Name = "Cryo Wyvern",
@@ -706,7 +706,7 @@ local DungeonsConfig = {
 						AtkMult = 1.3,
 						DefMult = 0.5,
 						Trait = "Time Shift",
-						ThreatNote = "Rewinds its position after taking damage; hard to pin down.",
+						ThreatNote = "Rewinds its position after taking damage. Hard to pin down.",
 					},
 					{
 						Name = "Nebula Titan",

@@ -6,7 +6,7 @@
 
 local Theme = require(script.Parent.Theme)
 
-export type FallbackKind = "Portrait" | "Emblem" | "Item" | "Boss" | "WaxSeal" | "Surface"
+export type FallbackKind = "Portrait" | "Emblem" | "Item" | "Boss" | "WaxSeal" | "Surface" | "Coin"
 
 export type AssetSlotDef = {
 	SlotKey: string,
@@ -49,7 +49,8 @@ AssetRegistry.Slots = {
 	["Boss:mire_sovereign"] = { SlotKey = "Boss:mire_sovereign", AssetUri = nil, AspectRatio = 1.4, FallbackKind = "Boss", DefaultLabel = "MIRE SOVEREIGN", AccentColor = Color3.fromRGB(122, 176, 118) },
 	["Boss:hollow_choir"] = { SlotKey = "Boss:hollow_choir", AssetUri = nil, AspectRatio = 1.4, FallbackKind = "Boss", DefaultLabel = "HOLLOW CHOIR", AccentColor = Color3.fromRGB(134, 176, 208) },
 
-	-- Seals
+	-- Seals & Currency Icons
+	["Icon:GoldCoin"] = { SlotKey = "Icon:GoldCoin", AssetUri = "rbxassetid://118077384047397", AspectRatio = 1.0, FallbackKind = "Coin", DefaultLabel = "", AccentColor = Color3.fromRGB(228, 190, 106) },
 	["WaxSeal:Priority"] = { SlotKey = "WaxSeal:Priority", AssetUri = nil, AspectRatio = 1.0, FallbackKind = "WaxSeal", DefaultLabel = "!", AccentColor = Color3.fromRGB(142, 36, 32) },
 	["WaxSeal:Sabotaged"] = { SlotKey = "WaxSeal:Sabotaged", AssetUri = nil, AspectRatio = 1.0, FallbackKind = "WaxSeal", DefaultLabel = "X", AccentColor = Color3.fromRGB(142, 36, 32) },
 
@@ -188,11 +189,13 @@ function AssetRegistry.RenderSlot(
 	local label = (opts and opts.Label) or slot.DefaultLabel
 	local lockAspect = if opts and opts.LockAspect == false then false else true
 
-	local host = Theme.MakeFrame(parent, size, pos, (opts and opts.BgColor) or Theme.BgInset, 0)
+	local host = Theme.MakeFrame(parent, size, pos, (opts and opts.BgColor) or Theme.BgInset, if slot.FallbackKind == "Coin" then 1 else 0)
 	host.Name = "Slot_" .. slotKey
 	host.ClipsDescendants = true
-	Theme.Corner(host, Theme.RadiusCard)
-	Theme.Stroke(host, if slot.FallbackKind == "Emblem" then Theme.BorderGold else Theme.Border, 1.2)
+	Theme.Corner(host, if slot.FallbackKind == "Coin" then 99 else Theme.RadiusCard)
+	if slot.FallbackKind ~= "Coin" then
+		Theme.Stroke(host, if slot.FallbackKind == "Emblem" then Theme.BorderGold else Theme.Border, 1.2)
+	end
 
 	if lockAspect then
 		local ratio = Instance.new("UIAspectRatioConstraint")
@@ -208,11 +211,24 @@ function AssetRegistry.RenderSlot(
 		img.BackgroundTransparency = 1
 		img.Image = slot.AssetUri
 		img.ScaleType = Enum.ScaleType.Crop
+		if slot.FallbackKind == "Coin" then
+			-- Slightly zoom past the dark square margin around the 88% round coin
+			img.AnchorPoint = Vector2.new(0.5, 0.5)
+			img.Position = UDim2.new(0.5, 0, 0.5, 0)
+			img.Size = UDim2.new(1.16, 0, 1.16, 0)
+			Theme.Corner(img, 99)
+		end
 		img.Parent = host
 		return host
 	end
 
-	if slot.FallbackKind == "Emblem" then
+	if slot.FallbackKind == "Coin" then
+		host.BackgroundColor3 = Color3.fromRGB(200, 155, 60)
+		host.BackgroundTransparency = 0
+		Theme.Corner(host, 99)
+		Theme.Stroke(host, Theme.GoldBright, 1.2)
+		return host
+	elseif slot.FallbackKind == "Emblem" then
 		drawEmblemFallback(host, accent)
 	elseif slot.FallbackKind == "Portrait" then
 		drawPortraitFallback(host, label, accent)

@@ -76,12 +76,8 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	Theme.ClearChildren(container)
 	local sem = Theme.GetSemantic()
 
-	local rootScroll = Theme.MakeScrollList(container, UDim2.new(1, 0, 1, 0), nil, 0)
-	local canvas = Theme.MakeFrame(rootScroll, UDim2.new(1, 0, 0, 616), nil, Theme.DeskObsidian, 1)
-	canvas.LayoutOrder = 1
-
-	local leftCol = Theme.MakeFrame(canvas, UDim2.new(0.63, -6, 1, 0), UDim2.new(0, 0, 0, 0), Theme.DeskObsidian, 1)
-	local rightCol = Theme.MakeFrame(canvas, UDim2.new(0.37, -6, 1, 0), UDim2.new(0.63, 6, 0, 0), Theme.DeskObsidian, 1)
+	local leftCol = Theme.MakeFrame(container, UDim2.new(0.63, -6, 1, 0), UDim2.new(0, 0, 0, 0), Theme.DeskObsidian, 1)
+	local rightCol = Theme.MakeFrame(container, UDim2.new(0.37, -6, 1, 0), UDim2.new(0.63, 6, 0, 0), Theme.DeskObsidian, 1)
 
 	-- ========================================================================
 	-- LEFT 1: CALAMITY CAMPAIGN PULSE STRIP (56px)
@@ -120,7 +116,7 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- LEFT 2: CENTRAL OPERATIONS BOARD (Parallel Timed Tracks)
 	-- ========================================================================
-	local opsPanel, opsHead, opsBody = MedievalKit.LedgerPanel(leftCol, "OPERATIONS BOARD", UDim2.new(1, 0, 0, 240), UDim2.new(0, 0, 0, 66), { GoldBorder = false })
+	local opsPanel, opsHead, opsBody = MedievalKit.LedgerPanel(leftCol, "OPERATIONS BOARD", UDim2.new(1, 0, 0.39, -30), UDim2.new(0, 0, 0, 66), { GoldBorder = false })
 
 	local injuredHeroes: { Types.ScoutedAdventurerView } = {}
 	for _, adv in ipairs(state.Roster) do
@@ -255,7 +251,7 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- LEFT 3: CONTRACTS BOARD (Power-Up vs. Sabotage + Salvage)
 	-- ========================================================================
-	local _, cHead, cBody = MedievalKit.LedgerPanel(leftCol, "CONTRACTS BOARD", UDim2.new(1, 0, 0, 300), UDim2.new(0, 0, 0, 316), { GoldBorder = false })
+	local _, cHead, cBody = MedievalKit.LedgerPanel(leftCol, "CONTRACTS BOARD", UDim2.new(1, 0, 0.61, -46), UDim2.new(0, 0, 0.39, 46), { GoldBorder = false })
 
 	local filters: { { Id: ContractFilter, Label: string } } = {
 		{ Id = "All", Label = "All" },
@@ -302,17 +298,28 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 
 		MedievalKit.RiskChip(card, sc.Category:upper(), tone, UDim2.new(0, 112, 0, 22), UDim2.new(0, 0, 0, 0), false)
 		Theme.MakeLabel(card, sc.Title, UDim2.new(1, -244, 0, 22), UDim2.new(0, 120, 0, 0), 15, Theme.TextPrimary, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
-		Theme.MakeLabel(
-			card,
-			string.format("%dd • Rec OVR %d • %s • +%s", sc.DurationDays, sc.RecommendedOvr, sc.RiskRating, StatCalculator.FormatGold(sc.GoldReward)),
-			UDim2.new(1, -128, 0, 18),
-			UDim2.new(0, 0, 0, 25),
+		local metaRow = Theme.MakeFrame(card, UDim2.new(1, -128, 0, 20), UDim2.new(0, 0, 0, 25), Theme.SlateVellum, 1)
+		local mrLay = Instance.new("UIListLayout")
+		mrLay.SortOrder = Enum.SortOrder.LayoutOrder
+		mrLay.FillDirection = Enum.FillDirection.Horizontal
+		mrLay.VerticalAlignment = Enum.VerticalAlignment.Center
+		mrLay.Padding = UDim.new(0, 8)
+		mrLay.Parent = metaRow
+		local mrTxt = Theme.MakeLabel(
+			metaRow,
+			string.format("%dd • Rec OVR %d • %s •", sc.DurationDays, sc.RecommendedOvr, sc.RiskRating),
+			UDim2.new(0, 0, 0, 20),
+			nil,
 			14,
 			Theme.GoldBright,
 			false,
 			Enum.TextXAlignment.Left,
-			Theme.FontMono
+			Theme.FontUI
 		)
+		mrTxt.AutomaticSize = Enum.AutomaticSize.X
+		mrTxt.TextWrapped = false
+		mrTxt.LayoutOrder = 1
+		MedievalKit.GoldAmount(metaRow, sc.GoldReward, { SizePx = 15, TextSize = 14, ShowSign = true, Color = Theme.GoldBright }).LayoutOrder = 2
 		local imp = Theme.MakeLabel(card, sc.ImpactLabel, UDim2.new(1, -128, 0, 18), UDim2.new(0, 0, 0, 44), 14, Theme.TextMuted, false)
 		imp.TextTruncate = Enum.TextTruncate.AtEnd
 
@@ -338,7 +345,7 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- RIGHT 1: PRIORITY INBOX PEEK (Top Urgent Writ on Selective Parchment!)
 	-- ========================================================================
-	local _, inbHead, inbBody = MedievalKit.LedgerPanel(rightCol, "PRIORITY INBOX", UDim2.new(1, 0, 0, 336), UDim2.new(0, 0, 0, 0), { GoldBorder = state.HasUrgentInbox })
+	local _, inbHead, inbBody = MedievalKit.LedgerPanel(rightCol, "PRIORITY INBOX", UDim2.new(1, 0, 0.50, -5), UDim2.new(0, 0, 0, 0), { GoldBorder = state.HasUrgentInbox })
 	local inboxBtn = MedievalKit.ForgedButton(inbHead, "Full Inbox", UDim2.new(0, 108, 1, 0), UDim2.new(1, -108, 0, 0), { Variant = "Iron" })
 	inboxBtn.MouseButton1Click:Connect(function() hooks.OnNavigate("Portal", "Inbox", nil) end)
 
@@ -397,7 +404,7 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- RIGHT 2: SWAPPABLE GUILD LEDGER (Party | Rivals | Vault)
 	-- ========================================================================
-	local _, lHead, lBody = MedievalKit.LedgerPanel(rightCol, "GUILD LEDGER", UDim2.new(1, 0, 0, 270), UDim2.new(0, 0, 0, 346), { GoldBorder = false })
+	local _, lHead, lBody = MedievalKit.LedgerPanel(rightCol, "GUILD LEDGER", UDim2.new(1, 0, 0.50, -5), UDim2.new(0, 0, 0.50, 5), { GoldBorder = false })
 	local lTabs: { LedgerTab } = { "Party", "Rivals", "Vault" }
 	for i, lt in ipairs(lTabs) do
 		local b = MedievalKit.RibbonTab(lHead, lt, ledgerTab == lt, UDim2.new(0, 64, 1, 0), UDim2.new(1, -((3 - i + 1) * 68) + 4, 0, 0), { TextSize = 14 })
@@ -447,13 +454,13 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	else
 		local grid = Theme.MakeFrame(lList, UDim2.new(1, 0, 0, 196), nil, Theme.DeskObsidian, 1)
 		local netWk = state.WeeklyPassiveIncome - (state.WeeklyWages + state.WeeklyUpkeep)
-		local boxes = {
-			{ "Vault Gold", StatCalculator.FormatGold(state.Gold), Theme.GoldBright },
-			{ "Weekly Net", (if netWk >= 0 then "+" else "") .. StatCalculator.FormatGold(netWk), if netWk >= 0 then sem.Positive else sem.Danger },
-			{ "Wages / Wk", "-" .. StatCalculator.FormatGold(state.WeeklyWages), sem.Danger },
-			{ "Upkeep / Wk", "-" .. StatCalculator.FormatGold(state.WeeklyUpkeep), sem.Danger },
-			{ "Income / Wk", "+" .. StatCalculator.FormatGold(state.WeeklyPassiveIncome), sem.Positive },
-			{ "Last Wk Net", StatCalculator.FormatGold(state.WeeklyLastIncome - state.WeeklyLastExpense), Theme.TextPrimary },
+		local boxes: { { Label: string, Amt: number, Color: Color3, ShowSign: boolean } } = {
+			{ Label = "Vault Gold", Amt = state.Gold, Color = Theme.GoldBright, ShowSign = false },
+			{ Label = "Weekly Net", Amt = netWk, Color = if netWk >= 0 then sem.Positive else sem.Danger, ShowSign = true },
+			{ Label = "Wages / Wk", Amt = -state.WeeklyWages, Color = sem.Danger, ShowSign = true },
+			{ Label = "Upkeep / Wk", Amt = -state.WeeklyUpkeep, Color = sem.Danger, ShowSign = true },
+			{ Label = "Income / Wk", Amt = state.WeeklyPassiveIncome, Color = sem.Positive, ShowSign = true },
+			{ Label = "Last Wk Net", Amt = state.WeeklyLastIncome - state.WeeklyLastExpense, Color = Theme.TextPrimary, ShowSign = true },
 		}
 		for i, bx in ipairs(boxes) do
 			local c = (i - 1) % 2
@@ -462,8 +469,8 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 			Theme.Corner(cell, Theme.RadiusSharp)
 			Theme.Stroke(cell, Theme.Border, 1)
 			Theme.Padding(cell, 8, 5)
-			Theme.MakeLabel(cell, bx[1], UDim2.new(1, 0, 0, 18), nil, 14, Theme.TextMuted, false)
-			Theme.MakeLabel(cell, bx[2], UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 20), 15, bx[3], true, Enum.TextXAlignment.Left, Theme.FontMono)
+			Theme.MakeLabel(cell, bx.Label, UDim2.new(1, 0, 0, 18), nil, 14, Theme.TextMuted, false)
+			MedievalKit.GoldAmount(cell, bx.Amt, { SizePx = 15, TextSize = 15, Color = bx.Color, ShowSign = bx.ShowSign, Pos = UDim2.new(0, 0, 0, 21) })
 		end
 	end
 end

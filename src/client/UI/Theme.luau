@@ -81,11 +81,11 @@ local Theme = {
 	RadiusCard = 4,
 	RadiusFrame = 4,
 
-	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Legible Sans + Tabular Mono)
+	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Legible Sans + Sturdy Bold Numerals)
 	FontDisplay = Enum.Font.Merriweather,
 	FontUI = Enum.Font.GothamBold,
 	FontBody = Enum.Font.GothamMedium,
-	FontMono = Enum.Font.RobotoMono,
+	FontMono = Enum.Font.GothamBold,
 }
 
 local CLASS_MONOGRAMS: { [string]: string } = {
@@ -311,6 +311,7 @@ function Theme.MakeLabel(
 	l.TextXAlignment = alignX or Enum.TextXAlignment.Left
 	l.TextYAlignment = Enum.TextYAlignment.Center
 	l.TextWrapped = true
+	l.LineHeight = 1.28
 	l.TextStrokeColor3 = Theme.TextOutline
 	-- Clean crisp text: no fuzzy outline by default (enabled only in High Contrast mode)
 	l.TextStrokeTransparency = if highContrast then 0.35 else 1
@@ -712,7 +713,7 @@ function Theme.AnimateEnter(guiObj: GuiObject)
 	):Play()
 end
 
--- Ironcrest Stone Tile with chiseled brass corner ticks (unpadded outer frame) + 38px header + padded body
+-- Ironcrest Stone Tile with inset brass corner rivets (no corner overlap) + 38px header + padded body
 function Theme.MakeStoneTile(
 	parent: Instance,
 	title: string,
@@ -721,24 +722,26 @@ function Theme.MakeStoneTile(
 	goldBorder: boolean?
 ): (Frame, Frame, Frame)
 	local tile = Theme.MakeFrame(parent, size, pos, Theme.BgPanel, 0.02)
-	Theme.Corner(tile, 6)
+	Theme.Corner(tile, Theme.RadiusFrame)
 	Theme.Stroke(tile, if goldBorder then Theme.BorderGold else Theme.Border, if goldBorder then 1.4 else 1)
 	Theme.ApplyGradient(tile, Color3.fromRGB(255, 255, 255), Color3.fromRGB(218, 210, 200), 90)
 
-	-- Chiseled brass corner ticks (top-left & bottom-right)
-	local tickCol = Theme.BorderGold
-	local tlH = Theme.MakeFrame(tile, UDim2.new(0, 10, 0, 2), UDim2.new(0, 0, 0, 0), tickCol, 0.25)
-	local tlV = Theme.MakeFrame(tile, UDim2.new(0, 2, 0, 10), UDim2.new(0, 0, 0, 0), tickCol, 0.25)
-	local brH = Theme.MakeFrame(tile, UDim2.new(0, 10, 0, 2), UDim2.new(1, -10, 1, -2), tickCol, 0.25)
-	local brV = Theme.MakeFrame(tile, UDim2.new(0, 2, 0, 10), UDim2.new(1, -2, 1, -10), tickCol, 0.25)
-	tlH.ZIndex = tile.ZIndex + 3
-	tlV.ZIndex = tile.ZIndex + 3
-	brH.ZIndex = tile.ZIndex + 3
-	brV.ZIndex = tile.ZIndex + 3
+	-- Clean inset brass corner rivets (safe from outer rounded stroke & title text)
+	local rivetCol = if goldBorder then Theme.Gold else Theme.BorderLight
+	for _, rPos in ipairs({
+		UDim2.new(0, 5, 0, 5),
+		UDim2.new(1, -9, 0, 5),
+		UDim2.new(0, 5, 1, -9),
+		UDim2.new(1, -9, 1, -9),
+	}) do
+		local rivet = Theme.MakeFrame(tile, UDim2.new(0, 4, 0, 4), rPos, rivetCol, 0.2)
+		rivet.ZIndex = tile.ZIndex + 3
+		Theme.Corner(rivet, 1)
+	end
 
 	-- Header bar
 	local head = Theme.MakeFrame(tile, UDim2.new(1, 0, 0, 38), UDim2.new(0, 0, 0, 0), Theme.BgCard, 0.25)
-	Theme.Corner(head, 6)
+	Theme.Corner(head, Theme.RadiusFrame)
 	local headBorder = Theme.MakeFrame(tile, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 0, 38), Theme.Border, 0.2)
 	headBorder.ZIndex = tile.ZIndex + 1
 

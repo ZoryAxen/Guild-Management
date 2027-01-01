@@ -282,7 +282,7 @@ local ByName: { [string]: SkillDef } = {
 		IsAoE = true,
 		IsBurst = true,
 		IsLegendary = true,
-		Description = "Party-wide shield and DefUp; absorbs lethal blows once per expedition.",
+		Description = "Party-wide shield and DefUp. Absorbs lethal blows once per expedition.",
 	},
 	["Titan's Rend"] = {
 		Name = "Titan's Rend",

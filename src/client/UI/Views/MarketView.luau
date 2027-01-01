@@ -10,6 +10,7 @@ local StatCalculator = require(ReplicatedStorage.Shared.Util.StatCalculator)
 local StateStore = require(script.Parent.Parent.Parent.Controllers.StateStore)
 local Theme = require(script.Parent.Parent.Theme)
 local TooltipController = require(script.Parent.Parent.Components.TooltipController)
+local MedievalKit = require(script.Parent.Parent.Components.MedievalKit)
 
 local MarketView = {}
 
@@ -57,12 +58,13 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 		{ Id = "Mercenaries", Label = "Tavern (" .. tostring(#state.MercenaryListings) .. ")" },
 		{ Id = "Vault", Label = "Vault & Armory (" .. tostring(#state.Inventory) .. ")" },
 	}
+	-- Exact uniform 4-column spacing with 8px gap between every button
 	for i, t in ipairs(tabs) do
 		local b = Theme.MakeButton(
 			topBar,
 			t.Label,
-			UDim2.new(0.245, -4, 0, 42),
-			UDim2.new((i - 1) * 0.25, 0, 0, 0),
+			UDim2.new(0.25, -6, 0, 42),
+			UDim2.new((i - 1) * 0.25, (i - 1) * 2, 0, 0),
 			if activeSubTab == t.Id then sem.BtnGold else Theme.BgCard,
 			14
 		)
@@ -74,13 +76,28 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 
 	local refreshBtn = Theme.MakeButton(
 		topBar,
-		"Refresh (" .. StatCalculator.FormatGold(GameConfig.MARKET_REFRESH_COST) .. ")",
-		UDim2.new(0.25, 0, 0, 42),
-		UDim2.new(0.75, 0, 0, 0),
+		"",
+		UDim2.new(0.25, -6, 0, 42),
+		UDim2.new(0.75, 6, 0, 0),
 		sem.BtnInfo,
 		14,
 		state.Gold < GameConfig.MARKET_REFRESH_COST
 	)
+	local rInner = Theme.MakeFrame(refreshBtn, UDim2.new(0, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), Theme.BgVoid, 1)
+	rInner.AnchorPoint = Vector2.new(0.5, 0)
+	rInner.AutomaticSize = Enum.AutomaticSize.X
+	local rLayout = Instance.new("UIListLayout")
+	rLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rLayout.FillDirection = Enum.FillDirection.Horizontal
+	rLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rLayout.Padding = UDim.new(0, 6)
+	rLayout.Parent = rInner
+	local rTxt = Theme.MakeLabel(rInner, "Refresh", UDim2.new(0, 0, 0, 20), nil, 14, if state.Gold < GameConfig.MARKET_REFRESH_COST then Theme.TextMuted else Theme.TextPrimary, true)
+	rTxt.AutomaticSize = Enum.AutomaticSize.X
+	rTxt.TextWrapped = false
+	rTxt.LayoutOrder = 1
+	local rCost = MedievalKit.GoldAmount(rInner, GameConfig.MARKET_REFRESH_COST, { SizePx = 16, TextSize = 14, Color = if state.Gold < GameConfig.MARKET_REFRESH_COST then Theme.TextMuted else Theme.GoldBright })
+	rCost.LayoutOrder = 2
 	if state.Gold >= GameConfig.MARKET_REFRESH_COST then
 		refreshBtn.MouseButton1Click:Connect(function()
 			StateStore.Dispatch("RefreshMarket", {})
@@ -93,22 +110,35 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 	local scroll = Theme.MakeScrollList(body, UDim2.new(1, 0, 1, 0), nil, 10)
 
 	if activeSubTab == "OpenMarket" then
-		-- Contract Terms Strip (responsive Scale widths, never clips)
-		local termsBar = Theme.MakeFrame(scroll, UDim2.new(1, 0, 0, 44), nil, Theme.BgInset, 0.08)
+		-- Contract Terms Strip (even 8px horizontal flow via UIListLayout)
+		local termsBar = Theme.MakeFrame(scroll, UDim2.new(1, 0, 0, 46), nil, Theme.BgInset, 0.08)
 		termsBar.LayoutOrder = 0
-		Theme.Corner(termsBar, 6)
+		Theme.Corner(termsBar, Theme.RadiusCard)
 		Theme.Stroke(termsBar, Theme.Border, 1)
-		Theme.MakeLabel(termsBar, "  TERMS", UDim2.new(0.12, 0, 1, 0), nil, 14, Theme.GoldMuted, true)
+		Theme.Padding(termsBar, 12, 0)
+		local tbLayout = Instance.new("UIListLayout")
+		tbLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		tbLayout.FillDirection = Enum.FillDirection.Horizontal
+		tbLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		tbLayout.Padding = UDim.new(0, 8)
+		tbLayout.Parent = termsBar
+
+		local tLbl = Theme.MakeLabel(termsBar, "TERMS", UDim2.new(0, 68, 0, 22), nil, 14, Theme.GoldMuted, true)
+		tLbl.LayoutOrder = 1
 		for i, yrs in ipairs({ 2, 3, 4 }) do
-			local yb = Theme.MakeButton(termsBar, tostring(yrs) .. "y", UDim2.new(0.11, -4, 0, 32), UDim2.new(0.12 + (i - 1) * 0.11, 2, 0.5, -16), if signYears == yrs then sem.BtnGold else Theme.BgCard, 14)
+			local yb = Theme.MakeButton(termsBar, tostring(yrs) .. "y", UDim2.new(0, 74, 0, 32), nil, if signYears == yrs then sem.BtnGold else Theme.BgCard, 14)
+			yb.LayoutOrder = 1 + i
 			yb.MouseButton1Click:Connect(function()
 				signYears = yrs
 				MarketView.Render(container, StateStore.Get())
 			end)
 		end
+		local tSep = Theme.MakeFrame(termsBar, UDim2.new(0, 1, 0, 24), nil, Theme.Border, 0.25)
+		tSep.LayoutOrder = 10
 		local roles: { Types.SquadRolePromise } = { "Star", "Regular", "Prospect" }
 		for i, rp in ipairs(roles) do
-			local rb = Theme.MakeButton(termsBar, rp, UDim2.new(0.17, -4, 0, 32), UDim2.new(0.47 + (i - 1) * 0.175, 2, 0.5, -16), if signRole == rp then sem.BtnInfo else Theme.BgCard, 14)
+			local rb = Theme.MakeButton(termsBar, rp, UDim2.new(0, 108, 0, 32), nil, if signRole == rp then sem.BtnInfo else Theme.BgCard, 14)
+			rb.LayoutOrder = 10 + i
 			rb.MouseButton1Click:Connect(function()
 				signRole = rp
 				MarketView.Render(container, StateStore.Get())
@@ -180,13 +210,27 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 			local canAfford = state.Gold >= m.AskingPrice
 			local signBtn = Theme.MakeButton(
 				card,
-				"Sign " .. StatCalculator.FormatGold(m.AskingPrice),
+				"",
 				UDim2.new(0, 150, 0, 40),
 				UDim2.new(1, -150, 0, 54),
 				sem.BtnPositive,
 				14,
 				not canAfford
 			)
+			local sInner = Theme.MakeFrame(signBtn, UDim2.new(0, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), Theme.BgVoid, 1)
+			sInner.AnchorPoint = Vector2.new(0.5, 0)
+			sInner.AutomaticSize = Enum.AutomaticSize.X
+			local sLay = Instance.new("UIListLayout")
+			sLay.SortOrder = Enum.SortOrder.LayoutOrder
+			sLay.FillDirection = Enum.FillDirection.Horizontal
+			sLay.VerticalAlignment = Enum.VerticalAlignment.Center
+			sLay.Padding = UDim.new(0, 5)
+			sLay.Parent = sInner
+			local sTxt = Theme.MakeLabel(sInner, "Sign", UDim2.new(0, 0, 0, 20), nil, 14, if canAfford then Theme.TextPrimary else Theme.TextMuted, true)
+			sTxt.AutomaticSize = Enum.AutomaticSize.X
+			sTxt.TextWrapped = false
+			sTxt.LayoutOrder = 1
+			MedievalKit.GoldAmount(sInner, m.AskingPrice, { SizePx = 15, TextSize = 14, Color = if canAfford then Theme.GoldBright else Theme.TextMuted }).LayoutOrder = 2
 			if canAfford then
 				signBtn.MouseButton1Click:Connect(function()
 					StateStore.Dispatch("SignAdventurer", { ListingId = m.Id, Years = signYears, RolePromise = signRole })

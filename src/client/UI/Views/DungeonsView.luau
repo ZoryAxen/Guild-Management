@@ -189,8 +189,8 @@ function DungeonsView.Render(
 			local scCard = Theme.MakeOrnatePanel(dList, UDim2.new(1, 0, 0, 88), nil, Theme.BgCard, 0.03, sc.Category == "Sabotage")
 			scCard.LayoutOrder = 5 + scIdx
 			Theme.Padding(scCard, 10, 8)
-			Theme.MakeHeraldicBadge(scCard, sc.Category:upper(), cCol, UDim2.new(0, 0, 0, 0), UDim2.new(0, 84, 0, 20), "Square")
-			Theme.MakeLabel(scCard, sc.Title, UDim2.new(0.62, -90, 0, 20), UDim2.new(0, 90, 0, 0), 14, Theme.TextPrimary, true)
+			Theme.MakeHeraldicBadge(scCard, sc.Category:upper(), cCol, UDim2.new(0, 0, 0, 0), UDim2.new(0, 108, 0, 22), "Square")
+			Theme.MakeLabel(scCard, sc.Title, UDim2.new(0.64, -116, 0, 22), UDim2.new(0, 116, 0, 0), 14, Theme.TextPrimary, true)
 			Theme.MakeLabel(scCard, string.format("%dd • OVR %d • %s", sc.DurationDays, sc.RecommendedOvr, sc.RiskRating), UDim2.new(0.36, 0, 0, 20), UDim2.new(0.64, 0, 0, 0), 12, cCol, true, Enum.TextXAlignment.Right, Theme.FontMono)
 			Theme.MakeLabel(scCard, sc.ImpactLabel .. "  •  +" .. StatCalculator.FormatGold(sc.GoldReward), UDim2.new(0.64, 0, 0, 20), UDim2.new(0, 0, 0, 26), 13, Theme.GoldMuted, false)
 			Theme.MakeLabel(scCard, sc.Description, UDim2.new(0.64, 0, 0, 28), UDim2.new(0, 0, 0, 46), 12, Theme.TextSecondary, false)
@@ -325,13 +325,13 @@ function DungeonsView.Render(
 	Theme.MakeLabel(
 		right,
 		string.format("Dmg: %s  |  %d Rooms (%d Forks)  |  Counters: %s", def.Scouting.PrimaryDamage, topoCount, forkCount, table.concat(def.Scouting.RecommendedCounters, "  •  ")),
-		UDim2.new(1, -12, 0, 18),
-		UDim2.new(0, 0, 0, 94),
-		13,
+		UDim2.new(1, -12, 0, 22),
+		UDim2.new(0, 0, 0, 92),
+		14,
 		Theme.TextSecondary,
 		false,
 		Enum.TextXAlignment.Left,
-		Theme.FontMono
+		Theme.FontBody
 	)
 
 	-- Tab content scroll (above fixed Dispatch CTA)
@@ -668,23 +668,36 @@ function DungeonsView.Render(
 			end
 		end
 
-		local rpCard = Theme.MakeOrnatePanel(tabContent, UDim2.new(1, 0, 0, 90), nil, Theme.BgCard, 0.02, false)
+		local rpCard = Theme.MakeOrnatePanel(tabContent, UDim2.new(1, 0, 0, 0), nil, Theme.BgCard, 0.02, false)
+		rpCard.AutomaticSize = Enum.AutomaticSize.Y
 		rpCard.LayoutOrder = 1
-		Theme.Padding(rpCard, 10)
-		Theme.MakeLabel(rpCard, "ROUTE PROFILE", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 0, 0), 13, Theme.GoldMuted, true)
-		Theme.MakeLabel(
+		Theme.Padding(rpCard, 12, 10)
+		local rpLayout = Instance.new("UIListLayout")
+		rpLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		rpLayout.Padding = UDim.new(0, 6)
+		rpLayout.Parent = rpCard
+		local rpHdr = Theme.MakeLabel(rpCard, "ROUTE PROFILE", UDim2.new(1, 0, 0, 18), nil, 14, Theme.GoldMuted, true)
+		rpHdr.LayoutOrder = 1
+		local rpMeta = Theme.MakeLabel(
 			rpCard,
-			string.format("Total Rooms: %d   |   Forks: %d   |   Skirmish: %d   |   Elite: %d   |   Hazard: %d   |   Treasure: %d",
+			string.format("Total Rooms: %d  •  Forks: %d  •  Skirmish: %d  •  Elite: %d  •  Hazard: %d  •  Treasure: %d",
 				totalRooms, forkCount, roomCounts.Skirmish, roomCounts.Elite, roomCounts.Hazard, roomCounts.Treasure),
-			UDim2.new(1, 0, 0, 16),
-			UDim2.new(0, 0, 0, 20),
-			13,
+			UDim2.new(1, 0, 0, 0),
+			nil,
+			14,
 			Theme.TextPrimary,
 			false,
 			Enum.TextXAlignment.Left,
-			Theme.FontMono
+			Theme.FontBody
 		)
-		Theme.MakeLabel(rpCard, scouting.Summary, UDim2.new(1, 0, 0, 44), UDim2.new(0, 0, 0, 38), 12, Theme.TextSecondary, false, Enum.TextXAlignment.Left, Theme.FontBody)
+		rpMeta.AutomaticSize = Enum.AutomaticSize.Y
+		rpMeta.TextWrapped = true
+		rpMeta.LayoutOrder = 2
+		local rpSum = Theme.MakeLabel(rpCard, scouting.Summary, UDim2.new(1, 0, 0, 0), nil, 14, Theme.TextSecondary, false, Enum.TextXAlignment.Left, Theme.FontBody)
+		rpSum.AutomaticSize = Enum.AutomaticSize.Y
+		rpSum.TextWrapped = true
+		rpSum.LineHeight = 1.32
+		rpSum.LayoutOrder = 3
 
 		local bossCard = Theme.MakeOrnatePanel(tabContent, UDim2.new(1, 0, 0, 0), nil, Theme.BgCard, 0.02, false)
 		bossCard.AutomaticSize = Enum.AutomaticSize.Y
