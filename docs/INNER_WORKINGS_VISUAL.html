@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Guildmaster Chronicles — Visual Mechanics Guide (Human Only)</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-alt: #1c222d;
+    --border: #30363d;
+    --gold: #d4af37;
+    --gold-dim: rgba(212, 175, 55, 0.16);
+    --text: #e6edf3;
+    --muted: #9aa6b2;
+    --crimson: #e05252;
+    --crimson-dim: rgba(224, 82, 82, 0.16);
+    --emerald: #3fb950;
+    --emerald-dim: rgba(63, 185, 80, 0.16);
+    --sapphire: #58a6ff;
+    --sapphire-dim: rgba(88, 166, 255, 0.16);
+    --amber: #f0a830;
+    --amber-dim: rgba(240, 168, 48, 0.16);
+    --purple: #b388ff;
+    --purple-dim: rgba(179, 136, 255, 0.16);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    display: flex;
+    min-height: 100vh;
+  }
+  aside.nav {
+    width: 250px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .brand {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .badge-human {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--gold);
+    background: var(--gold-dim);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    padding: 3px 8px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  aside.nav a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13.5px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    margin-bottom: 3px;
+    transition: background 0.15s, color 0.15s;
+  }
+  aside.nav a:hover {
+    background: var(--panel-alt);
+    color: var(--text);
+  }
+  aside.nav .nav-group {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #6e7681;
+    margin: 14px 10px 6px;
+  }
+  main {
+    flex: 1;
+    max-width: 1140px;
+    padding: 32px 36px 80px;
+    margin: 0 auto;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #171c26 0%, #10141c 100%);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    color: var(--gold);
+  }
+  header.hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .pill {
+    font-size: 12px;
+    font-family: var(--mono);
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+  section {
+    margin-bottom: 42px;
+    scroll-margin-top: 20px;
+  }
+  h2 {
+    font-size: 20px;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin: 0 0 16px;
+  }
+  h3 {
+    font-size: 15.5px;
+    color: var(--text);
+    margin: 18px 0 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .formula-card {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .formula-card .label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  code, pre {
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+  code.eq {
+    display: block;
+    background: #0b0f14;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: #cde3ff;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+  .note {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--panel-alt);
+    color: var(--gold);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  tr:last-child td { border-bottom: none; }
+  .tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .tag-gold { background: var(--gold-dim); color: var(--gold); }
+  .tag-red { background: var(--crimson-dim); color: var(--crimson); }
+  .tag-green { background: var(--emerald-dim); color: var(--emerald); }
+  .tag-blue { background: var(--sapphire-dim); color: var(--sapphire); }
+  .tag-amber { background: var(--amber-dim); color: var(--amber); }
+  .tag-purple { background: var(--purple-dim); color: var(--purple); }
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 8px;
+  }
+  .action-chip {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+  .action-chip strong {
+    display: block;
+    color: var(--sapphire);
+    font-family: var(--mono);
+  }
+  .action-chip span { color: var(--muted); font-size: 11.5px; }
+  .clarity-track {
+    position: relative;
+    height: 28px;
+    background: linear-gradient(90deg, #2b1d1d 0%, #3a311a 45%, #1d3545 72%, #1b3a29 100%);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin: 26px 0 42px;
+  }
+  .clarity-marker {
+    position: absolute;
+    top: -10px;
+    bottom: -10px;
+    width: 2px;
+    background: var(--gold);
+  }
+  .clarity-marker .m-top {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .clarity-marker .m-bot {
+    position: absolute;
+    bottom: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .formation-box {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .row-zone {
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    background: var(--panel-alt);
+  }
+  .row-zone.front { border-color: rgba(212, 175, 55, 0.55); }
+  .row-zone.back { border-color: rgba(88, 166, 255, 0.5); }
+  .slots {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 8px;
+    justify-content: center;
+  }
+  .slot {
+    flex: 1;
+    text-align: center;
+    padding: 12px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #0d1117;
+    border: 1px solid var(--border);
+  }
+  .slot.front { border-color: var(--gold); color: var(--gold); }
+  .slot.back { border-color: var(--sapphire); color: var(--sapphire); }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .calc-field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .calc-field input, .calc-field select {
+    width: 100%;
+    background: #0d1117;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .calc-outputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: #0b0f14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font-size: 19px; font-weight: 700; color: var(--gold); font-family: var(--mono); }
+  svg { width: 100%; height: auto; display: block; }
+  @media (max-width: 860px) {
+    body { flex-direction: column; }
+    aside.nav { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 16px 60px; }
+    .formation-box { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="nav">
+  <div class="brand">Guildmaster Chronicles</div>
+  <div class="brand-sub">Visual Mechanics Guide</div>
+  <div class="badge-human">Human-Only Reference</div>
+  <div class="nav-group">Core Systems</div>
+  <a href="#arch">1. Architecture &amp; Actions</a>
+  <a href="#formulas">2. Stats, Wages &amp; Valuation</a>
+  <a href="#calc">2b. Interactive Estimator</a>
+  <a href="#scouting">3. Scouting &amp; Fog-of-War</a>
+  <div class="nav-group">Dungeon &amp; Combat</div>
+  <a href="#formation">4a. 2-Front / 3-Back Formation</a>
+  <a href="#combat">4b. Combat Round Pipeline</a>
+  <a href="#mortality">4c. Permadeath &amp; Deathblow</a>
+  <a href="#triggers">4d. Mental &amp; WIS Triggers</a>
+  <a href="#live">4e. Live 2D Commands</a>
+  <div class="nav-group">World &amp; Persistence</div>
+  <a href="#cycle">5. Day Cycle &amp; Events</a>
+  <a href="#online">6. Online Play &amp; Recovery</a>
+</aside>
+
+<main>
+  <header class="hero">
+    <h1>Guildmaster Chronicles — Inner Workings</h1>
+    <p>Visual reference for the verified server-authoritative formulas, Fog-of-War thresholds, 2D Delve formation &amp; combat loop, Permadeath rules, and Online/Save lifecycles. Strictly for human reading.</p>
+    <div class="meta-row">
+      <span class="pill">Pure 2D UI</span>
+      <span class="pill">22 Server Actions</span>
+      <span class="pill">120 Days / Year · 7 Days / Week</span>
+      <span class="pill">Shared Auto &amp; Manual Combat Loop</span>
+    </div>
+  </header>
+
+  <section id="arch">
+    <h2>1. Architecture &amp; Data Flow</h2>
+    <div class="card">
+      <svg viewBox="0 0 920 190" role="img" aria-label="Client to Server architecture diagram">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#d4af37" />
+          </marker>
+        </defs>
+        <rect x="14" y="24" width="230" height="140" rx="10" fill="#1c222d" stroke="#58a6ff" stroke-width="1.5"/>
+        <text x="129" y="50" text-anchor="middle" fill="#58a6ff" font-size="13" font-weight="700">CLIENT (Pure 2D UI)</text>
+        <text x="129" y="76" text-anchor="middle" fill="#e6edf3" font-size="12">StateStore &rarr; AppShell</text>
+        <text x="129" y="98" text-anchor="middle" fill="#9aa6b2" font-size="11.5">Portal · Inbox · Squad · Dungeons</text>
+        <text x="129" y="116" text-anchor="middle" fill="#9aa6b2" font-size="11.5">Market · Facilities · Online</text>
+        <text x="129" y="138" text-anchor="middle" fill="#d4af37" font-size="11.5">TomeDrawer · LiveExpeditionModal</text>
+
+        <rect x="304" y="34" width="180" height="120" rx="10" fill="#0b0f14" stroke="#d4af37" stroke-width="1.5"/>
+        <text x="394" y="60" text-anchor="middle" fill="#d4af37" font-size="12.5" font-weight="700">GuildRemotes</text>
+        <text x="394" y="84" text-anchor="middle" fill="#e6edf3" font-size="11.5">GetState (RF)</text>
+        <text x="394" y="102" text-anchor="middle" fill="#e6edf3" font-size="11.5">DispatchAction (RF)</text>
+        <text x="394" y="120" text-anchor="middle" fill="#3fb950" font-size="11.5">StateUpdated (RE)</text>
+        <text x="394" y="138" text-anchor="middle" fill="#e05252" font-size="11.5">LiveExpeditionTick (RE)</text>
+
+        <rect x="544" y="24" width="160" height="140" rx="10" fill="#1c222d" stroke="#3fb950" stroke-width="1.5"/>
+        <text x="624" y="50" text-anchor="middle" fill="#3fb950" font-size="13" font-weight="700">Main.server.luau</text>
+        <text x="624" y="78" text-anchor="middle" fill="#e6edf3" font-size="12">22-Action Router</text>
+        <text x="624" y="102" text-anchor="middle" fill="#9aa6b2" font-size="11">Returns { Ok, Message,</text>
+        <text x="624" y="118" text-anchor="middle" fill="#9aa6b2" font-size="11">Extra, State }</text>
+        <text x="624" y="142" text-anchor="middle" fill="#d4af37" font-size="11">Fog-of-War Snapshot</text>
+
+        <rect x="748" y="24" width="158" height="140" rx="10" fill="#1c222d" stroke="#b388ff" stroke-width="1.5"/>
+        <text x="827" y="50" text-anchor="middle" fill="#b388ff" font-size="12.5" font-weight="700">Server Services</text>
+        <text x="827" y="76" text-anchor="middle" fill="#e6edf3" font-size="11">DayCycle · Event</text>
+        <text x="827" y="96" text-anchor="middle" fill="#e6edf3" font-size="11">DungeonEngine</text>
+        <text x="827" y="116" text-anchor="middle" fill="#e6edf3" font-size="11">Market · Facility</text>
+        <text x="827" y="136" text-anchor="middle" fill="#e6edf3" font-size="11">Online · Save · Gen</text>
+
+        <line x1="246" y1="78" x2="298" y2="78" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="302" y1="116" x2="250" y2="116" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="486" y1="78" x2="538" y2="78" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="542" y1="116" x2="490" y2="116" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="706" y1="94" x2="742" y2="94" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+      </svg>
+      <p class="note"><strong>Solo Calendar Rule:</strong> Solo career strictly uses <strong>Years &amp; Days</strong> (120 days/year, 7 days/week). The term <strong>Season</strong> is reserved exclusively for Online Play. <code>Players.CharacterAutoLoads = false</code> keeps the game pure 2D UI with zero 3D Workspace assets.</p>
+    </div>
+
+    <h3>All 22 Server Actions (<code>Main.server.luau</code>)</h3>
+    <div class="actions-grid">
+      <div class="action-chip"><strong>AdvanceDay</strong><span>DayCycleService.AdvanceDay</span></div>
+      <div class="action-chip"><strong>ResolveInbox</strong><span>EventService.ResolveInboxChoice</span></div>
+      <div class="action-chip"><strong>MarkInboxRead</strong><span>Marks event Read</span></div>
+      <div class="action-chip"><strong>ScoutTarget</strong><span>MarketService.StartScouting</span></div>
+      <div class="action-chip"><strong>SignAdventurer</strong><span>MarketService.SignAdventurer</span></div>
+      <div class="action-chip"><strong>RentMercenary</strong><span>MarketService.RentMercenary</span></div>
+      <div class="action-chip"><strong>RefreshMarket</strong><span>MarketService.RefreshMarket</span></div>
+      <div class="action-chip"><strong>EquipItem</strong><span>MarketService.EquipItem</span></div>
+      <div class="action-chip"><strong>UnequipSlot</strong><span>MarketService.UnequipSlot</span></div>
+      <div class="action-chip"><strong>SellItem</strong><span>MarketService.SellItem</span></div>
+      <div class="action-chip"><strong>BuyArmoryItem</strong><span>MarketService.BuyArmoryItem</span></div>
+      <div class="action-chip"><strong>RenewContract</strong><span>Inline (1–5 yrs)</span></div>
+      <div class="action-chip"><strong>TransferList</strong><span>Toggles TransferListed</span></div>
+      <div class="action-chip"><strong>UpgradeFacility</strong><span>FacilityService.UpgradeFacility</span></div>
+      <div class="action-chip"><strong>HireStaff</strong><span>FacilityService.HireSpecialistStaff</span></div>
+      <div class="action-chip"><strong>LaunchExpedition</strong><span>DungeonEngine.CreateExpedition</span></div>
+      <div class="action-chip"><strong>LiveCommand</strong><span>DungeonEngine.HandleLiveCommand</span></div>
+      <div class="action-chip"><strong>RunAsyncCup</strong><span>OnlineService.RunAsyncGuildCup</span></div>
+      <div class="action-chip"><strong>ListAuction</strong><span>OnlineService.ListOnGlobalAuction</span></div>
+      <div class="action-chip"><strong>BuyAuction</strong><span>OnlineService.BuyGlobalAuction</span></div>
+      <div class="action-chip"><strong>JoinAlliance</strong><span>OnlineService.JoinAlliance</span></div>
+      <div class="action-chip"><strong>CreateAlliance</strong><span>OnlineService.CreateAlliance</span></div>
+    </div>
+  </section>
+
+  <section id="formulas">
+    <h2>2. Stats, Combat Power &amp; Economy Formulas (<code>StatCalculator.luau</code>)</h2>
+    <div class="grid-2">
+      <div class="formula-card">
+        <div class="label">Overall Rating (OVR)</div>
+        <code class="eq">OVR = clamp(round(&Sigma; stat[k] * classWeight[k]), 1, 99)</code>
+        <p class="note">Exact class-weighted sum where class weights sum to <code>1.0</code>.</p>
+      </div>
+      <div class="formula-card">
+        <div class="label">Morale &amp; Condition Multipliers</div>
+        <code class="eq">MoraleMult = 0.94 + clamp(Morale, 0, 100)/100 * 0.10
+CondMult   = (Condition &lt; 40) ? 0.92 : 1.00</code>
+        <p class="note">High morale yields up to <code>1.04x</code>; fatigued units below 40 Condition take an <code>8%</code> penalty.</p>
+      </div>
+      <div class="formula-card">
+        <div class="label">Derived Combat Stats</div>
+        <code class="eq">MaxHp = floor(BaseHp + eff.VIT * 2.4 + Level * 8)
+Atk   = floor(BaseAtk + eff.STR*w.STR*1.45 + eff.DEX*w.DEX*1.45 + eff.INT*w.INT*1.55 + eff.WIS*w.WIS*0.9)
+Def   = floor(BaseDef + eff.VIT*0.35 + eff.DEX*0.18 + eff.WIS*0.12)
+Heal  = floor(HealFactor * (14 + eff.WIS*0.85 + eff.INT*0.35))
+Crit  = clamp(0.06 + eff.LCK*0.0022 + eff.DEX*0.0012, 0.05, 0.45)</code>
+      </div>
+      <div class="formula-card">
+        <div class="label">Weekly Wage</div>
+        <code class="eq">WeeklyWage = max(25, round(((max(25, OVR)^1.85) * 0.055 * potMult * ageMult) / 5) * 5)
+ageMult = (Age &lt;= 20) ? 0.78 : (Age &gt;= decline) ? 0.88 : 1.0</code>
+        <p class="note">Rounded to the nearest <code>5g</code>. Minimum wage floor is <code>25g/week</code>.</p>
+      </div>
+    </div>
+    <div class="formula-card" style="margin-top:14px;">
+      <div class="label">FM-Style Market Valuation</div>
+      <code class="eq">Valuation = max(120, round(((max(30, OVR)^2.32) * 0.075 * potMult * ageMult * fameMult * contractMult) / 10) * 10)
+ageMult      = 1.24 (&lt;=21) | 1.12 (&lt;=26) | 1.00 (&lt;=29) | 0.74 (&lt;=33) | 0.45 (34+)
+fameMult     = 1 + min(0.65, Fame * 0.004)
+contractMult = 0.65 + min(0.55, yearsLeft * 0.22)</code>
+      <p class="note">Rounded to the nearest <code>10g</code>. Minimum floor is <code>120g</code>. Transfer-listing sets <code>AskingPrice = Valuation</code>.</p>
+    </div>
+  </section>
+
+  <section id="calc">
+    <h2>2b. Interactive Economy &amp; Scouting Estimator</h2>
+    <div class="card">
+      <div class="calc-grid">
+        <div class="calc-field"><label>OVR (1–99)</label><input id="cOvr" type="number" min="1" max="99" value="68" /></div>
+        <div class="calc-field"><label>Age</label><input id="cAge" type="number" min="16" max="45" value="23" /></div>
+        <div class="calc-field"><label>Potential Multiplier</label>
+          <select id="cPot">
+            <option value="0.90">D (0.90)</option>
+            <option value="0.96">C (0.96)</option>
+            <option value="1.00">B (1.00)</option>
+            <option value="1.15" selected>A (1.15)</option>
+            <option value="1.30">S (1.30)</option>
+          </select>
+        </div>
+        <div class="calc-field"><label>Fame</label><input id="cFame" type="number" min="0" max="500" value="40" /></div>
+        <div class="calc-field"><label>Years Left</label><input id="cYrs" type="number" min="0" max="5" step="1" value="2" /></div>
+        <div class="calc-field"><label>Bravery (0–100)</label><input id="cBrav" type="number" min="0" max="100" value="75" /></div>
+        <div class="calc-field"><label>Scouting Bureau Lv</label><input id="cScoutLv" type="number" min="1" max="5" value="2" /></div>
+        <div class="calc-field"><label>Scout Progress (0–1)</label><input id="cScoutProg" type="number" min="0" max="1" step="0.05" value="0.50" /></div>
+      </div>
+      <div class="calc-outputs">
+        <div class="kpi"><div class="k">Weekly Wage</div><div class="v" id="outWage">-</div></div>
+        <div class="kpi"><div class="k">Valuation</div><div class="v" id="outVal">-</div></div>
+        <div class="kpi"><div class="k">Deathblow Save</div><div class="v" id="outSave">-</div></div>
+        <div class="kpi"><div class="k">Scouting Clarity</div><div class="v" id="outClarity">-</div></div>
+      </div>
+      <p class="note">Note: Exact Potential multipliers depend on <code>ClassesConfig</code>/<code>GameConfig</code>; dropdown values are representative presets for quick sanity checks.</p>
+    </div>
+  </section>
+
+  <section id="scouting">
+    <h2>3. Scouting &amp; Server-Enforced Fog-of-War (<code>AdventurerGenerator.BuildScoutedView</code>)</h2>
+    <div class="card">
+      <code class="eq">Clarity = clamp(0.18 + 0.10 * scoutingLevel + 0.72 * scoutProgress + clarityBonus, 0.18, 1.00)
+DailyGain = 0.28 * mods.ScoutingSpeed * allianceMult   (all_starlight = 1.05x)</code>
+      <div class="clarity-track" aria-label="Scouting Clarity Milestones">
+        <div class="clarity-marker" style="left:18%"><span class="m-top">0.18</span><span class="m-bot">Base</span></div>
+        <div class="clarity-marker" style="left:45%"><span class="m-top">0.45</span><span class="m-bot">Mental Stats</span></div>
+        <div class="clarity-marker" style="left:65%"><span class="m-top">0.65</span><span class="m-bot">Skills &amp; Passive</span></div>
+        <div class="clarity-marker" style="left:72%"><span class="m-top">0.72</span><span class="m-bot">Exact Pot (D–S)</span></div>
+        <div class="clarity-marker" style="left:80%"><span class="m-top">0.80</span><span class="m-bot">Core &amp; OVR</span></div>
+        <div class="clarity-marker" style="left:85%"><span class="m-top">0.85</span><span class="m-bot">Hidden Traits</span></div>
+      </div>
+      <p class="note">Raw market <code>AdventurerData</code> is <strong>never</strong> transmitted to clients. Master Scout staff adds <code>mods.ScoutingClarity</code> directly to the clarity floor.</p>
+    </div>
+  </section>
+
+  <section id="formation">
+    <h2>4a. 2-Front / 3-Back Party Formation (<code>sanitizeFormation</code>)</h2>
+    <div class="card formation-box">
+      <div class="row-zone front">
+        <span class="tag tag-gold">FRONTLINE (Max 2)</span>
+        <div class="slots">
+          <div class="slot front">FRONT 1</div>
+          <div class="slot front">FRONT 2</div>
+        </div>
+        <ul class="note" style="padding-left:18px; margin:6px 0 0;">
+          <li>Screens standard enemy attacks &amp; single-target Boss charges away from Backline.</li>
+          <li><strong>Tank / Warrior</strong> in Frontline gain <strong>+50% ThreatWeight</strong> and <strong>+8% Mitigation</strong>.</li>
+        </ul>
+      </div>
+      <div class="row-zone back">
+        <span class="tag tag-blue">BACKLINE (Max 3)</span>
+        <div class="slots">
+          <div class="slot back">BACK 1</div>
+          <div class="slot back">BACK 2</div>
+          <div class="slot back">BACK 3</div>
+        </div>
+        <ul class="note" style="padding-left:18px; margin:6px 0 0;">
+          <li>Protected by living Frontliners (except <strong>Flanker</strong> enemies unless intercepted by Taunt/Guard/Bulwark/Bodyguard/Packmaster).</li>
+          <li>Non-frontline classes in Backline gain <strong>+10% Mana Efficiency</strong> (<code>floor(cost * 0.90)</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="combat">
+    <h2>4b. Shared Combat Round Pipeline (Auto &amp; Manual Live)</h2>
+    <div class="card">
+      <svg viewBox="0 0 920 150" role="img" aria-label="Combat round order pipeline">
+        <rect x="12" y="24" width="205" height="102" rx="8" fill="#1c222d" stroke="#58a6ff" stroke-width="1.5"/>
+        <text x="114" y="48" text-anchor="middle" fill="#58a6ff" font-size="12" font-weight="700">1. ROUND START TICK</text>
+        <text x="114" y="68" text-anchor="middle" fill="#e6edf3" font-size="11">tickCombatRoundStart()</text>
+        <text x="114" y="88" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Regen · CDs · Buffs · TotalRounds</text>
+        <text x="114" y="106" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Chill / Charge · Bleed 6% MaxHp</text>
+
+        <rect x="242" y="24" width="215" height="102" rx="8" fill="#1c222d" stroke="#d4af37" stroke-width="1.5"/>
+        <text x="349" y="48" text-anchor="middle" fill="#d4af37" font-size="12" font-weight="700">2. HERO PHASE</text>
+        <text x="349" y="68" text-anchor="middle" fill="#e6edf3" font-size="11">evaluateHeroStatTriggers()</text>
+        <text x="349" y="88" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Auto: Gambits &rarr; Tempo &rarr; Basic</text>
+        <text x="349" y="106" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Manual: Wait HeroAction</text>
+
+        <rect x="482" y="24" width="225" height="102" rx="8" fill="#1c222d" stroke="#e05252" stroke-width="1.5"/>
+        <text x="594" y="48" text-anchor="middle" fill="#e05252" font-size="12" font-weight="700">3. ENEMY PHASE</text>
+        <text x="594" y="68" text-anchor="middle" fill="#e6edf3" font-size="11">runEnemyTurnPhase()</text>
+        <text x="594" y="88" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Boss Charge / Cadence · Weaken 0.78x</text>
+        <text x="594" y="106" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Frontline Screen · Guardian Intercept</text>
+
+        <rect x="732" y="24" width="175" height="102" rx="8" fill="#1c222d" stroke="#3fb950" stroke-width="1.5"/>
+        <text x="819" y="48" text-anchor="middle" fill="#3fb950" font-size="12" font-weight="700">4. CHECK &amp; LOG</text>
+        <text x="819" y="70" text-anchor="middle" fill="#e6edf3" font-size="11">Victory / Wipe Check</text>
+        <text x="819" y="90" text-anchor="middle" fill="#9aa6b2" font-size="10.5">appendLog() cap: 320</text>
+        <text x="819" y="108" text-anchor="middle" fill="#9aa6b2" font-size="10.5">Enemy 0 HP &rarr; Alive = false</text>
+
+        <line x1="217" y1="75" x2="238" y2="75" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="457" y1="75" x2="478" y2="75" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="707" y1="75" x2="728" y2="75" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+      </svg>
+      <p class="note">Both <code>stepCombatRound</code> (Auto / Skip / Auto-Battle) and <code>StartLiveSession</code> (Manual Turn-Based) call the exact same <code>tickCombatRoundStart</code> and <code>runEnemyTurnPhase</code> helpers so combat parity cannot drift.</p>
+    </div>
+  </section>
+
+  <section id="mortality">
+    <h2>4c. Permadeath, Deathblow Save &amp; Gear Resolution</h2>
+    <div class="card">
+      <svg viewBox="0 0 920 140" role="img" aria-label="Permadeath and Deathblow save decision tree">
+        <rect x="10" y="36" width="130" height="68" rx="8" fill="#1c222d" stroke="#e05252" stroke-width="1.5"/>
+        <text x="75" y="65" text-anchor="middle" fill="#e05252" font-size="12" font-weight="700">HP Hits 0</text>
+        <text x="75" y="84" text-anchor="middle" fill="#9aa6b2" font-size="10.5">dealDamageToUnit</text>
+
+        <rect x="172" y="20" width="185" height="100" rx="8" fill="#1c222d" stroke="#d4af37" stroke-width="1.5"/>
+        <text x="264" y="46" text-anchor="middle" fill="#d4af37" font-size="11.5" font-weight="700">1. Last Stand (1x/delve)</text>
+        <text x="264" y="66" text-anchor="middle" fill="#e6edf3" font-size="11">Bravery &ge; 72</text>
+        <text x="264" y="84" text-anchor="middle" fill="#9aa6b2" font-size="10.5">0.35 + (Brav-72)*0.015</text>
+        <text x="264" y="102" text-anchor="middle" fill="#3fb950" font-size="10.5">Pass &rarr; Survive at 1 HP</text>
+
+        <rect x="389" y="20" width="155" height="100" rx="8" fill="#1c222d" stroke="#b388ff" stroke-width="1.5"/>
+        <text x="466" y="46" text-anchor="middle" fill="#b388ff" font-size="11.5" font-weight="700">2. ReviveOnce</text>
+        <text x="466" y="68" text-anchor="middle" fill="#e6edf3" font-size="11">Artifact Passive</text>
+        <text x="466" y="92" text-anchor="middle" fill="#3fb950" font-size="10.5">Restore 45% MaxHp</text>
+
+        <rect x="576" y="20" width="185" height="100" rx="8" fill="#1c222d" stroke="#58a6ff" stroke-width="1.5"/>
+        <text x="668" y="46" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="700">3. Deathblow Save</text>
+        <text x="668" y="66" text-anchor="middle" fill="#e6edf3" font-size="10.5">clamp(0.42 + Brav/100*0.42,</text>
+        <text x="668" y="82" text-anchor="middle" fill="#e6edf3" font-size="10.5">0.25, 0.88)</text>
+        <text x="668" y="102" text-anchor="middle" fill="#f0a830" font-size="10.5">Pass &rarr; Incapacitated</text>
+
+        <rect x="790" y="36" width="120" height="68" rx="8" fill="#2b1414" stroke="#e05252" stroke-width="2"/>
+        <text x="850" y="64" text-anchor="middle" fill="#e05252" font-size="11.5" font-weight="700">PERMADEATH</text>
+        <text x="850" y="84" text-anchor="middle" fill="#e6edf3" font-size="10.5">IsDead = true</text>
+
+        <line x1="140" y1="70" x2="168" y2="70" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="357" y1="70" x2="385" y2="70" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="544" y1="70" x2="572" y2="70" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="761" y1="70" x2="786" y2="70" stroke="#d4af37" stroke-width="2" marker-end="url(#arrow)"/>
+      </svg>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="formula-card"><span class="tag tag-green">VICTORY</span> <span style="font-size:13px;"> Preserves <strong>ALL</strong> gear. Equipment from fallen heroes is returned to <code>state.Inventory</code>.</span></div>
+        <div class="formula-card"><span class="tag tag-red">DEFEAT</span> <span style="font-size:13px;"> Destroys <strong>ALL</strong> equipped gear carried by every party member brought into the expedition.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="triggers">
+    <h2>4d. Bravery, Tactics &amp; Core WIS Combat Triggers</h2>
+    <table>
+      <thead><tr><th>Attribute</th><th>High Threshold (&ge; 72)</th><th>Low Threshold (&le; 42)</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="tag tag-gold">Bravery</span> (Mental)</td>
+          <td><strong>Battle Rally:</strong> &lt;45% HP &rarr; <code>25%</code> chance for <code>+18% Atk</code>.<br/><strong>Last Stand:</strong> 1&times;/delve survive at <code>1 HP</code> (<code>0.35 + (Brav-72)*0.015</code>).</td>
+          <td><strong>Falter:</strong> Tough fight &rarr; <code>22%</code> chance to skip turn.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-blue">Tactics</span> (Mental)</td>
+          <td><strong>Armor Break:</strong> <code>22%</code> chance to inflict <code>ArmorBreak</code>.</td>
+          <td><strong>Erratic Targeting:</strong> <code>18%</code> chance to pick a random target.</td>
+        </tr>
+        <tr>
+          <td><span class="tag tag-purple">WIS</span> (Core)</td>
+          <td><strong>Arcane Clarity:</strong> <code>22%</code> chance for 0-cost cast.<br/><strong>Trap Sense:</strong> <code>-30%</code> hazard damage.<br/><strong>Door Hints:</strong> Party <code>avgWis &ge; 65</code> reveals <code>[WIS]</code> hints.</td>
+          <td><strong>Mana Burn:</strong> <code>18%</code> chance for <code>+10</code> mana cost.<br/><strong>Blunder:</strong> <code>+25%</code> hazard damage.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="live">
+    <h2>4e. Live 2D Expedition Commands (<code>LiveCommand</code>)</h2>
+    <p class="note" style="margin-top:0;">In Live mode, the server <strong>always</strong> pauses at <code>DoorChoice</code> between stages (even when only 1 door exists — never auto-skipped). Combat logs cap at <code>320</code> entries and appear in <code>DATA HUB | BATTLE LOG (N)</code> in both <code>InboxView</code> and <code>LiveExpeditionModal</code>.</p>
+    <table>
+      <thead><tr><th>Sub-Command</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>SetSpeed</code></td><td>Adjust Auto-Battle tick pacing speed.</td></tr>
+        <tr><td><code>TogglePause</code></td><td>Pause/resume Auto-Battle loop.</td></tr>
+        <tr><td><code>SetStance</code></td><td>Switch party stance (<code>Aggressive</code> / <code>Balanced</code> / <code>Defensive</code>).</td></tr>
+        <tr><td><code>UseConsumable</code></td><td>Spend a Healing Flask to restore <code>35% MaxHp</code> to living allies.</td></tr>
+        <tr><td><code>ProceedDoor</code></td><td>Advance past a single-door stage confirmation.</td></tr>
+        <tr><td><code>ChooseBranch</code></td><td>Select one of multiple upcoming doors (with <code>[WIS]</code> hints if <code>avgWis &ge; 65</code>).</td></tr>
+        <tr><td><code>HeroAction</code></td><td>Submit the active hero's manual turn action (Attack, Skill, Guard, Flask, etc.).</td></tr>
+        <tr><td><code>ToggleAutoBattle</code></td><td>Switch seamlessly between Manual Turn-Based and Auto-Battle mid-combat.</td></tr>
+        <tr><td><code>SkipEncounter</code></td><td>Fast-resolve the current encounter turn-by-turn straight into the battle log.</td></tr>
+        <tr><td><code>Retreat</code></td><td>Order an immediate party retreat from the expedition.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="cycle">
+    <h2>5. Day Cycle &amp; Inbox Events (<code>DayCycleService</code> / <code>EventService</code>)</h2>
+    <div class="grid-3">
+      <div class="formula-card">
+        <div class="label">Daily Tick</div>
+        <p class="note" style="margin:0;">Injury recovery, Scouting progress, passive Training Grounds growth, morale drift, Auto-Resolve expedition ticks, and daily Inbox event roll.</p>
+      </div>
+      <div class="formula-card">
+        <div class="label">Weekly Ledger (7 Days)</div>
+        <p class="note" style="margin:0;">Guild wages, facility upkeep, and Treasury income processed every 7th day.</p>
+      </div>
+      <div class="formula-card">
+        <div class="label">Yearly Rollover (120 Days)</div>
+        <p class="note" style="margin:0;">Aging, contract duration ticks, decline curve updates, and veteran retirement events.</p>
+      </div>
+    </div>
+    <p class="note"><strong>Deployment Lock:</strong> <code>EventService</code> blocks Transfer/Poach and Retirement choices while an adventurer has <code>AssignedExpeditionId ~= nil</code>.</p>
+  </section>
+
+  <section id="online">
+    <h2>6. Online Play, Alliances &amp; Crash Recovery</h2>
+    <div class="grid-2">
+      <div class="formula-card">
+        <div class="label">Milestone Echoes &amp; Global Auction</div>
+        <ul class="note" style="padding-left:18px; margin:6px 0 0;">
+          <li><code>RecordMilestoneEcho</code> runs <strong>before</strong> mercenary dismissal and only overwrites if <code>TeamPower &ge; existing</code>.</li>
+          <li><code>ListOnGlobalAuction</code> clears <code>adv.Equipment</code> to prevent item duplication.</li>
+          <li><code>BuyGlobalAuction</code> strictly enforces <code>RosterCap</code>.</li>
+        </ul>
+      </div>
+      <div class="formula-card">
+        <div class="label">Alliances &amp; Live Disconnect Recovery</div>
+        <ul class="note" style="padding-left:18px; margin:6px 0 0;">
+          <li><code>all_starlight</code>: <strong>+5%</strong> scouting speed.</li>
+          <li><code>all_amber_crown</code>: <strong>+5%</strong> item appraisal value.</li>
+          <li><code>CleanupPlayer(player, state)</code> on disconnect + <code>PlayerAdded</code> load recovery both clear active <code>Mode == "Live"</code> expeditions and release <code>AssignedExpeditionId</code> locks.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const ids = ["cOvr", "cAge", "cPot", "cFame", "cYrs", "cBrav", "cScoutLv", "cScoutProg"];
+  const els = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function update() {
+    const ovr = clamp(Number(els.cOvr.value) || 0, 1, 99);
+    const age = clamp(Number(els.cAge.value) || 16, 16, 60);
+    const pot = Number(els.cPot.value) || 1.0;
+    const fame = Math.max(0, Number(els.cFame.value) || 0);
+    const yrs = Math.max(0, Number(els.cYrs.value) || 0);
+    const brav = clamp(Number(els.cBrav.value) || 0, 0, 100);
+    const slv = clamp(Number(els.cScoutLv.value) || 1, 1, 5);
+    const sprog = clamp(Number(els.cScoutProg.value) || 0, 0, 1);
+
+    const wageAge = age <= 20 ? 0.78 : (age >= 31 ? 0.88 : 1.0);
+    const wage = Math.max(25, Math.round(((Math.pow(Math.max(25, ovr), 1.85)) * 0.055 * pot * wageAge) / 5) * 5);
+
+    const valAge = age <= 21 ? 1.24 : age <= 26 ? 1.12 : age <= 29 ? 1.0 : age <= 33 ? 0.74 : 0.45;
+    const fameMult = 1 + Math.min(0.65, fame * 0.004);
+    const contractMult = 0.65 + Math.min(0.55, yrs * 0.22);
+    const val = Math.max(120, Math.round(((Math.pow(Math.max(30, ovr), 2.32)) * 0.075 * pot * valAge * fameMult * contractMult) / 10) * 10);
+
+    const save = clamp(0.42 + (brav / 100) * 0.42, 0.25, 0.88);
+    const clarity = clamp(0.18 + 0.10 * slv + 0.72 * sprog, 0.18, 1.0);
+
+    document.getElementById("outWage").textContent = wage.toLocaleString() + "g / wk";
+    document.getElementById("outVal").textContent = val.toLocaleString() + "g";
+    document.getElementById("outSave").textContent = Math.round(save * 100) + "%";
+    document.getElementById("outClarity").textContent = Math.round(clarity * 100) + "%";
+  }
+  ids.forEach((id) => els[id].addEventListener("input", update));
+  update();
+})();
+</script>
+</body>
+</html>

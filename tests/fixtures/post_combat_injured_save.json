@@ -1,0 +1,49 @@
+{
+  "SchemaVersion": 2,
+  "GuildName": "Ironheart Guild",
+  "Gold": 1180,
+  "Prestige": 160,
+  "GuildTier": 2,
+  "CurrentDay": 98,
+  "SeedCounter": 42,
+  "Roster": {
+    "adv_1": {
+      "Id": "adv_1",
+      "Name": "Aldric",
+      "ClassId": "Tank",
+      "Hp": 18,
+      "MaxHp": 132,
+      "Alive": true,
+      "InjuredDays": 3,
+      "AssignedExpeditionId": null,
+      "DelvesObserved": 6,
+      "MentalRevealStage": 2,
+      "WeeklyWage": 76,
+      "Stats": { "STR": 12, "DEX": 8, "INT": 6, "VIT": 12, "SPD": 7 },
+      "MentalStats": { "Composure": 14, "Bravery": 15, "Resolve": 13 },
+      "Equipment": { "Weapon": null, "Armor": null, "Trinket": null }
+    },
+    "adv_3": {
+      "Id": "adv_3",
+      "Name": "Kael",
+      "ClassId": "Warrior",
+      "Hp": 0,
+      "MaxHp": 120,
+      "Alive": false,
+      "InjuredDays": 0,
+      "AssignedExpeditionId": null,
+      "DelvesObserved": 5,
+      "MentalRevealStage": 2,
+      "WeeklyWage": 85,
+      "Stats": { "STR": 15, "DEX": 11, "INT": 7, "VIT": 10, "SPD": 10 },
+      "MentalStats": { "Composure": 11, "Bravery": 16, "Resolve": 12 },
+      "Equipment": { "Weapon": null, "Armor": null, "Trinket": null }
+    }
+  },
+  "Inventory": [
+    { "Id": "item_2", "Name": "Recovered Greatsword", "Slot": "Weapon", "Value": 320, "Power": 14 }
+  ],
+  "FallenMemorial": [
+    { "Id": "adv_3", "Name": "Kael", "Day": 97 }
+  ]
+}

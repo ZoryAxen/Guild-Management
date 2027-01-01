@@ -1,0 +1,47 @@
+{
+  "SchemaVersion": 2,
+  "GuildName": "Ironheart Guild",
+  "Gold": 3420,
+  "Prestige": 145,
+  "GuildTier": 1,
+  "CurrentDay": 64,
+  "SeedCounter": 18,
+  "Roster": {
+    "adv_1": {
+      "Id": "adv_1",
+      "Name": "Aldric",
+      "ClassId": "Tank",
+      "Hp": 132,
+      "MaxHp": 132,
+      "Alive": true,
+      "InjuredDays": 0,
+      "AssignedExpeditionId": null,
+      "DelvesObserved": 3,
+      "MentalRevealStage": 2,
+      "WeeklyWage": 76,
+      "Stats": { "STR": 12, "DEX": 8, "INT": 6, "VIT": 12, "SPD": 7 },
+      "MentalStats": { "Composure": 14, "Bravery": 15, "Resolve": 13 },
+      "Equipment": { "Weapon": null, "Armor": null, "Trinket": null }
+    },
+    "adv_2": {
+      "Id": "adv_2",
+      "Name": "Lyra",
+      "ClassId": "Mage",
+      "Hp": 96,
+      "MaxHp": 96,
+      "Alive": true,
+      "InjuredDays": 0,
+      "AssignedExpeditionId": null,
+      "DelvesObserved": 3,
+      "MentalRevealStage": 2,
+      "WeeklyWage": 70,
+      "Stats": { "STR": 5, "DEX": 10, "INT": 16, "VIT": 6, "SPD": 11 },
+      "MentalStats": { "Composure": 12, "Bravery": 9, "Resolve": 14 },
+      "Equipment": { "Weapon": null, "Armor": null, "Trinket": null }
+    }
+  },
+  "Inventory": [
+    { "Id": "item_1", "Name": "Iron Blade", "Slot": "Weapon", "Value": 180, "Power": 8 }
+  ],
+  "FallenMemorial": []
+}

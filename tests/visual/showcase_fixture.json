@@ -1,0 +1,24 @@
+{
+  "seed": 20270101,
+  "frozenAnimations": true,
+  "worstCaseHeroName": "Bartholomew Ironshield",
+  "maxStat": 20,
+  "longPoachLetter": "Dear Guildmaster, Rival Guild 'Obsidian Vanguard' formally extends a lucrative transfer offer of 4,250 Gold for your veteran Tank Bartholomew Ironshield. Respond within 3 days before the offer expires.",
+  "squad": [
+    { "Id": "hero_1", "Name": "Bartholomew Ironshield", "ClassId": "Tank", "Hp": 180, "MaxHp": 180, "Badges": ["Guard", "Bleed", "LastStand"] },
+    { "Id": "hero_2", "Name": "Alexandria Stormweaver", "ClassId": "Mage", "Hp": 96, "MaxHp": 96, "Badges": ["Burn", "Shield"] },
+    { "Id": "hero_3", "Name": "Thaddeus Lightbringer", "ClassId": "Cleric", "Hp": 110, "MaxHp": 110, "Badges": ["Bless"] },
+    { "Id": "hero_4", "Name": "Evangeline Shadowstep", "ClassId": "Ranger", "Hp": 104, "MaxHp": 104, "Badges": ["Haste", "Poison"] },
+    { "Id": "hero_5", "Name": "Maximilian Steelheart", "ClassId": "Warrior", "Hp": 140, "MaxHp": 140, "Badges": ["Fury"] }
+  ],
+  "screens": [
+    "DashboardHUD",
+    "InboxModal",
+    "MarketScouting",
+    "HeroDetail",
+    "Formation",
+    "LiveBattle",
+    "Aftermath",
+    "WarLedger"
+  ]
+}
