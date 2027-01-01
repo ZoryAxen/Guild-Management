@@ -52,37 +52,17 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 		activeSubTab = "Vault"
 	end
 
-	local topBar = Theme.MakeFrame(container, UDim2.new(1, 0, 0, 44), nil, Theme.BgPanel, 1)
-	local tabs = {
-		{ Id = "OpenMarket", Label = "Transfer Ledger (" .. tostring(#state.MarketListings) .. ")" },
-		{ Id = "Mercenaries", Label = "Tavern (" .. tostring(#state.MercenaryListings) .. ")" },
-		{ Id = "Vault", Label = "Vault & Armory (" .. tostring(#state.Inventory) .. ")" },
-	}
-	-- Exact uniform 4-column spacing with 8px gap between every button
-	for i, t in ipairs(tabs) do
-		local b = Theme.MakeButton(
-			topBar,
-			t.Label,
-			UDim2.new(0.25, -6, 0, 42),
-			UDim2.new((i - 1) * 0.25, (i - 1) * 2, 0, 0),
-			if activeSubTab == t.Id then sem.BtnGold else Theme.BgCard,
-			14
-		)
-		b.MouseButton1Click:Connect(function()
-			activeSubTab = t.Id :: any
-			MarketView.Render(container, StateStore.Get())
-		end)
-	end
+	-- Single full-height LedgerPanel (duplicate sub-nav bar removed; Row 2 Chrome switches sub-views)
+	local panelTitle = if activeSubTab == "OpenMarket" then string.format("TRANSFER LEDGER (%d)", #state.MarketListings)
+		elseif activeSubTab == "Mercenaries" then string.format("THE WAYFARER'S TAVERN (%d)", #state.MercenaryListings)
+		else string.format("VAULT & ARMORY (%d)", #state.Inventory)
+	local _, headRight, body = MedievalKit.LedgerPanel(container, panelTitle, UDim2.new(1, 0, 1, 0), nil, { GoldBorder = true })
 
-	local refreshBtn = Theme.MakeButton(
-		topBar,
-		"",
-		UDim2.new(0.25, -6, 0, 42),
-		UDim2.new(0.75, 6, 0, 0),
-		sem.BtnInfo,
-		14,
-		state.Gold < GameConfig.MARKET_REFRESH_COST
-	)
+	local canRefresh = state.Gold >= GameConfig.MARKET_REFRESH_COST
+	local refreshBtn = MedievalKit.ForgedButton(headRight, "", UDim2.new(0, 144, 0, 30), UDim2.new(1, -144, 0.5, -15), {
+		Variant = "Slate",
+		Disabled = not canRefresh,
+	})
 	local rInner = Theme.MakeFrame(refreshBtn, UDim2.new(0, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), Theme.BgVoid, 1)
 	rInner.AnchorPoint = Vector2.new(0.5, 0)
 	rInner.AutomaticSize = Enum.AutomaticSize.X
@@ -92,20 +72,17 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 	rLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	rLayout.Padding = UDim.new(0, 6)
 	rLayout.Parent = rInner
-	local rTxt = Theme.MakeLabel(rInner, "Refresh", UDim2.new(0, 0, 0, 20), nil, 14, if state.Gold < GameConfig.MARKET_REFRESH_COST then Theme.TextMuted else Theme.TextPrimary, true)
+	local rTxt = Theme.MakeLabel(rInner, "Refresh", UDim2.new(0, 0, 0, 20), nil, 14, if canRefresh then Theme.TextPrimary else Theme.TextMuted, true)
 	rTxt.AutomaticSize = Enum.AutomaticSize.X
 	rTxt.TextWrapped = false
 	rTxt.LayoutOrder = 1
-	local rCost = MedievalKit.GoldAmount(rInner, GameConfig.MARKET_REFRESH_COST, { SizePx = 16, TextSize = 14, Color = if state.Gold < GameConfig.MARKET_REFRESH_COST then Theme.TextMuted else Theme.GoldBright })
+	local rCost = MedievalKit.GoldAmount(rInner, GameConfig.MARKET_REFRESH_COST, { SizePx = 15, TextSize = 14, Color = if canRefresh then Theme.GoldBright else Theme.TextMuted })
 	rCost.LayoutOrder = 2
-	if state.Gold >= GameConfig.MARKET_REFRESH_COST then
+	if canRefresh then
 		refreshBtn.MouseButton1Click:Connect(function()
 			StateStore.Dispatch("RefreshMarket", {})
 		end)
 	end
-
-	local body = Theme.MakeOrnatePanel(container, UDim2.new(1, 0, 1, -52), UDim2.new(0, 0, 0, 52), Theme.BgPanel, 0.04, false)
-	Theme.Padding(body, 14)
 
 	local scroll = Theme.MakeScrollList(body, UDim2.new(1, 0, 1, 0), nil, 10)
 
@@ -247,7 +224,22 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 			Theme.Padding(card, 12)
 			Theme.MakeClassCrest(card, v.ClassId, cDef.AccentColor, 44, UDim2.new(0, 0, 0.5, -22))
 			Theme.MakeLabel(card, string.format("%s • %s • OVR %s", v.Name, v.ClassId, formatOvr(v)), UDim2.new(0.68, -56, 0, 24), UDim2.new(0, 54, 0, 6), 16, Theme.TextPrimary, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
-			Theme.MakeLabel(card, string.format("Fee: %s  •  Loot Cut: %d%%", StatCalculator.FormatGold(mc.RentalFee), mc.LootCut), UDim2.new(0.68, -56, 0, 20), UDim2.new(0, 54, 0, 32), 14, sem.Warning, false, Enum.TextXAlignment.Left, Theme.FontMono)
+			local feeRow = Theme.MakeFrame(card, UDim2.new(0.68, -56, 0, 22), UDim2.new(0, 54, 0, 32), Theme.BgCard, 1)
+			local fl = Instance.new("UIListLayout")
+			fl.SortOrder = Enum.SortOrder.LayoutOrder
+			fl.FillDirection = Enum.FillDirection.Horizontal
+			fl.VerticalAlignment = Enum.VerticalAlignment.Center
+			fl.Padding = UDim.new(0, 6)
+			fl.Parent = feeRow
+			local fLbl = Theme.MakeLabel(feeRow, "Fee:", UDim2.new(0, 0, 0, 20), nil, 14, sem.Warning, false)
+			fLbl.AutomaticSize = Enum.AutomaticSize.X
+			fLbl.TextWrapped = false
+			fLbl.LayoutOrder = 1
+			MedievalKit.GoldAmount(feeRow, mc.RentalFee, { SizePx = 15, TextSize = 14, Color = Theme.GoldBright }).LayoutOrder = 2
+			local cutLbl = Theme.MakeLabel(feeRow, string.format("•  Loot Cut: %d%%", mc.LootCut), UDim2.new(0, 0, 0, 20), nil, 14, sem.Warning, false, Enum.TextXAlignment.Left, Theme.FontMono)
+			cutLbl.AutomaticSize = Enum.AutomaticSize.X
+			cutLbl.TextWrapped = false
+			cutLbl.LayoutOrder = 3
 			local canRent = state.Gold >= mc.RentalFee
 			local rentBtn = Theme.MakeButton(card, "Hire Mercenary", UDim2.new(0, 168, 0, 44), UDim2.new(1, -168, 0.5, -22), sem.BtnGold, 14, not canRent)
 			if canRent then
@@ -269,7 +261,21 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 
 			TooltipController.Bind(card, item.Name, item.Description, item.Rarity .. " " .. item.Slot)
 
-			local sellBtn = Theme.MakeButton(card, "Sell " .. StatCalculator.FormatGold(sellPrice), UDim2.new(0, 170, 0, 42), UDim2.new(1, -172, 0.5, -21), sem.BtnDanger, 14)
+			local sellBtn = Theme.MakeButton(card, "", UDim2.new(0, 170, 0, 42), UDim2.new(1, -172, 0.5, -21), sem.BtnDanger, 14)
+			local slIn = Theme.MakeFrame(sellBtn, UDim2.new(0, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), Theme.BgVoid, 1)
+			slIn.AnchorPoint = Vector2.new(0.5, 0)
+			slIn.AutomaticSize = Enum.AutomaticSize.X
+			local slLay = Instance.new("UIListLayout")
+			slLay.SortOrder = Enum.SortOrder.LayoutOrder
+			slLay.FillDirection = Enum.FillDirection.Horizontal
+			slLay.VerticalAlignment = Enum.VerticalAlignment.Center
+			slLay.Padding = UDim.new(0, 6)
+			slLay.Parent = slIn
+			local slTxt = Theme.MakeLabel(slIn, "Sell", UDim2.new(0, 0, 0, 20), nil, 14, Theme.TextPrimary, true)
+			slTxt.AutomaticSize = Enum.AutomaticSize.X
+			slTxt.TextWrapped = false
+			slTxt.LayoutOrder = 1
+			MedievalKit.GoldAmount(slIn, sellPrice, { SizePx = 15, TextSize = 14, Color = Theme.GoldBright }).LayoutOrder = 2
 			sellBtn.MouseButton1Click:Connect(function()
 				StateStore.Dispatch("SellItem", { ItemId = item.Id })
 			end)
@@ -287,13 +293,29 @@ function MarketView.Render(container: Frame, state: Types.ClientStateSnapshot, s
 			local canBuy = (not offer.Purchased) and (state.Gold >= offer.Price)
 			local buyBtn = Theme.MakeButton(
 				card,
-				if offer.Purchased then "Sold Out" else "Buy " .. StatCalculator.FormatGold(offer.Price),
+				if offer.Purchased then "Sold Out" else "",
 				UDim2.new(0, 156, 0, 42),
 				UDim2.new(1, -156, 0.5, -21),
 				sem.BtnPositive,
 				14,
 				not canBuy
 			)
+			if not offer.Purchased then
+				local bIn = Theme.MakeFrame(buyBtn, UDim2.new(0, 0, 1, 0), UDim2.new(0.5, 0, 0, 0), Theme.BgVoid, 1)
+				bIn.AnchorPoint = Vector2.new(0.5, 0)
+				bIn.AutomaticSize = Enum.AutomaticSize.X
+				local bLay = Instance.new("UIListLayout")
+				bLay.SortOrder = Enum.SortOrder.LayoutOrder
+				bLay.FillDirection = Enum.FillDirection.Horizontal
+				bLay.VerticalAlignment = Enum.VerticalAlignment.Center
+				bLay.Padding = UDim.new(0, 6)
+				bLay.Parent = bIn
+				local bTxt = Theme.MakeLabel(bIn, "Buy", UDim2.new(0, 0, 0, 20), nil, 14, if canBuy then Theme.TextPrimary else Theme.TextMuted, true)
+				bTxt.AutomaticSize = Enum.AutomaticSize.X
+				bTxt.TextWrapped = false
+				bTxt.LayoutOrder = 1
+				MedievalKit.GoldAmount(bIn, offer.Price, { SizePx = 15, TextSize = 14, Color = if canBuy then Theme.GoldBright else Theme.TextMuted }).LayoutOrder = 2
+			end
 			if canBuy then
 				buyBtn.MouseButton1Click:Connect(function()
 					StateStore.Dispatch("BuyArmoryItem", { OfferId = offer.OfferId })

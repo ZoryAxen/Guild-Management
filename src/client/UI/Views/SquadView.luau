@@ -8,6 +8,7 @@ local StatCalculator = require(ReplicatedStorage.Shared.Util.StatCalculator)
 
 local StateStore = require(script.Parent.Parent.Parent.Controllers.StateStore)
 local Theme = require(script.Parent.Parent.Theme)
+local MedievalKit = require(script.Parent.Parent.Components.MedievalKit)
 
 local SquadView = {}
 
@@ -94,7 +95,14 @@ function SquadView.Render(
 			Theme.MakeLabel(row, item.Slot, UDim2.new(0.10, 0, 1, 0), UDim2.new(0.29, 0, 0, 0), 13, Theme.TextMuted, false)
 			Theme.MakeRuneTag(row, item.Rarity, rarityCol, UDim2.new(0, 88, 0, 24), UDim2.new(0.40, 0, 0.5, -12))
 			Theme.MakeLabel(row, if owner then owner.Name else "Unassigned", UDim2.new(0.18, 0, 1, 0), UDim2.new(0.51, 0, 0, 0), 13, if owner then Theme.ArcaneBright else Theme.TextMuted, false)
-			Theme.MakeLabel(row, StatCalculator.FormatGold(math.floor(item.BaseValue * state.Modifiers.AppraisalMult / 10 + 0.5) * 10), UDim2.new(0.10, 0, 1, 0), UDim2.new(0.70, 0, 0, 0), 13, Theme.GoldBright, true, Enum.TextXAlignment.Right, Theme.FontMono)
+			MedievalKit.GoldAmount(row, math.floor(item.BaseValue * state.Modifiers.AppraisalMult / 10 + 0.5) * 10, {
+				SizePx = 15,
+				TextSize = 14,
+				Color = Theme.GoldBright,
+				Size = UDim2.new(0.10, 0, 1, 0),
+				Pos = UDim2.new(0.70, 0, 0, 0),
+				AlignRight = true,
+			})
 			if owner and hooks then
 				local insBtn = Theme.MakeButton(row, "Wearer", UDim2.new(0, 72, 0, 30), UDim2.new(1, -152, 0.5, -15), Theme.BtnNeutral, 13)
 				insBtn.MouseButton1Click:Connect(function() hooks.OpenAdventurer(owner.Id) end)
@@ -194,8 +202,26 @@ function SquadView.Render(
 		Theme.MakeLabel(row, tostring(adv.Condition) .. "%", UDim2.new(0.045, 0, 1, 0), UDim2.new(0.605, 0, 0, 0), 12, cCol, true, Enum.TextXAlignment.Left, Theme.FontMono)
 
 		Theme.MakeLabel(row, tostring(adv.Morale) .. "%", UDim2.new(0.07, 0, 1, 0), UDim2.new(0.66, 0, 0, 0), 13, Theme.TextPrimary, false, Enum.TextXAlignment.Center, Theme.FontMono)
-		Theme.MakeLabel(row, if adv.IsMercenary then "MERC" else StatCalculator.FormatGold(adv.Contract.WeeklyWage), UDim2.new(0.08, 0, 1, 0), UDim2.new(0.74, 0, 0, 0), 13, Theme.TextSecondary, false, Enum.TextXAlignment.Right, Theme.FontMono)
-		Theme.MakeLabel(row, StatCalculator.FormatGold(adv.Valuation), UDim2.new(0.08, 0, 1, 0), UDim2.new(0.83, 0, 0, 0), 13, Theme.ArcaneBright, true, Enum.TextXAlignment.Right, Theme.FontMono)
+		if adv.IsMercenary then
+			Theme.MakeLabel(row, "MERC", UDim2.new(0.08, 0, 1, 0), UDim2.new(0.74, 0, 0, 0), 14, Theme.TextSecondary, false, Enum.TextXAlignment.Right, Theme.FontMono)
+		else
+			MedievalKit.GoldAmount(row, adv.Contract.WeeklyWage, {
+				SizePx = 15,
+				TextSize = 14,
+				Color = Theme.TextSecondary,
+				Size = UDim2.new(0.08, 0, 1, 0),
+				Pos = UDim2.new(0.74, 0, 0, 0),
+				AlignRight = true,
+			})
+		end
+		MedievalKit.GoldAmount(row, adv.Valuation, {
+			SizePx = 15,
+			TextSize = 14,
+			Color = Theme.ArcaneBright,
+			Size = UDim2.new(0.08, 0, 1, 0),
+			Pos = UDim2.new(0.83, 0, 0, 0),
+			AlignRight = true,
+		})
 
 		local stText = if adv.Injury then ("INJ " .. tostring(adv.Injury.DaysRemaining) .. "d")
 			elseif adv.AssignedExpeditionId then "DELVE"

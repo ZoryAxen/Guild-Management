@@ -215,6 +215,13 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		if activeEvent.ExpiresOnDay and not activeEvent.Resolved then
 			subText = subText .. string.format("  •  Expires in %dd", math.max(0, activeEvent.ExpiresOnDay - state.CurrentDay))
 		end
+		local hasChoices = activeEvent.Choices ~= nil and #(activeEvent.Choices :: any) > 0
+		local sealText: string? = if isUrgentActive then "!"
+			elseif activeEvent.Resolved and hasChoices then "SEALED"
+			elseif not hasChoices then "G"
+			else nil
+		local isStamped = activeEvent.Resolved and hasChoices
+
 		local _, _, rightBody = MedievalKit.ParchmentCard(
 			container,
 			activeEvent.Title,
@@ -223,8 +230,8 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 			{
 				Subtitle = subText,
 				HeaderHeight = 48,
-				WaxSealText = if activeEvent.Resolved then "SEALED" elseif isUrgentActive then "!" else nil,
-				WaxSealStamped = activeEvent.Resolved,
+				WaxSealText = sealText,
+				WaxSealStamped = isStamped,
 			}
 		)
 
@@ -233,6 +240,21 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		bodyLbl.AutomaticSize = Enum.AutomaticSize.Y
 		bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
 		bodyLbl.TextStrokeTransparency = 1
+
+		if not hasChoices then
+			local footerNote = Theme.MakeLabel(
+				bodyScroll,
+				string.format("— Recorded in the %s Chronicle  •  %s", state.GuildName, StatCalculator.FormatDate(activeEvent.Day)),
+				UDim2.new(1, 0, 0, 26),
+				nil,
+				14,
+				Theme.InkSepiaMuted,
+				false,
+				Enum.TextXAlignment.Left,
+				Theme.FontDisplay
+			)
+			footerNote.TextStrokeTransparency = 1
+		end
 
 		local choiceBar = Theme.MakeFrame(rightBody, UDim2.new(1, 0, 0, 50), UDim2.new(0, 0, 1, -50), Theme.SurfaceParchment, 1)
 		if activeEvent.Choices and not activeEvent.Resolved then

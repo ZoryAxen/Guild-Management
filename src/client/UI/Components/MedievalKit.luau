@@ -39,7 +39,7 @@ export type ButtonOpts = {
 }
 
 export type WaxSealOpts = {
-	Mode: "Counter" | "CrossedStamp",
+	Mode: "Counter" | "CrossedStamp" | "Charter",
 	Count: number?,
 	Text: string?,
 	SizePx: number?,
@@ -108,15 +108,16 @@ end
 
 local function placeCornerRivets(panel: Frame, color: Color3)
 	local offsets = {
-		UDim2.new(0, 4, 0, 4),
-		UDim2.new(1, -8, 0, 4),
-		UDim2.new(0, 4, 1, -8),
-		UDim2.new(1, -8, 1, -8),
+		UDim2.new(0, 5, 0, 5),
+		UDim2.new(1, -10, 0, 5),
+		UDim2.new(0, 5, 1, -10),
+		UDim2.new(1, -10, 1, -10),
 	}
 	for _, pos in ipairs(offsets) do
-		local rivet = Theme.MakeFrame(panel, UDim2.new(0, 4, 0, 4), pos, color, 0.15)
+		local rivet = Theme.MakeFrame(panel, UDim2.new(0, 5, 0, 5), pos, color, 0.08)
+		rivet.Rotation = 45
 		rivet.ZIndex = panel.ZIndex + 3
-		Theme.Corner(rivet, 1)
+		Theme.Stroke(rivet, Color3.fromRGB(24, 18, 14), 1)
 	end
 end
 
@@ -132,28 +133,28 @@ local function placeBracketCorners(target: Frame, color: Color3)
 end
 
 local function resolveVariantColors(variant: ButtonVariant): (Color3, Color3, Color3)
-	-- returns (bgColor, strokeColor, textColor)
+	-- returns (bgColor, strokeColor, textColor) — all verified >= 5.9:1 WCAG AA
 	if variant == "Primary" then
-		return Color3.fromRGB(156, 118, 38), Theme.GoldBright, Theme.TextPrimary
+		return Color3.fromRGB(200, 155, 60), Color3.fromRGB(236, 204, 124), Theme.InkOnGold
 	elseif variant == "Crimson" then
-		return Theme.WaxCrimson, Color3.fromRGB(196, 92, 82), Theme.TextPrimary
+		return Theme.WaxCrimson, Color3.fromRGB(204, 102, 92), Theme.TextPrimary
 	elseif variant == "Verdant" then
-		return Color3.fromRGB(62, 96, 61), Color3.fromRGB(122, 176, 118), Theme.TextPrimary
+		return Color3.fromRGB(58, 92, 57), Color3.fromRGB(137, 196, 132), Theme.TextPrimary
 	elseif variant == "Slate" then
-		return Color3.fromRGB(63, 91, 112), Color3.fromRGB(134, 176, 208), Theme.TextPrimary
+		return Color3.fromRGB(58, 87, 110), Color3.fromRGB(150, 192, 222), Theme.TextPrimary
 	elseif variant == "Parchment" then
 		return Color3.fromRGB(64, 48, 36), Color3.fromRGB(110, 88, 61), Color3.fromRGB(237, 226, 206)
 	end
 	return Color3.fromRGB(48, 41, 36), Theme.BorderLight, Theme.TextPrimary
 end
 
--- 1. Wax Seal Badge (Counter disc or Crossed-Out Stamp)
+-- 1. Wax Seal Badge (Counter disc, Dignified Charter seal, or Crossed-Out Stamp)
 function MedievalKit.WaxSealBadge(parent: Instance, opts: WaxSealOpts): (Frame, TextLabel)
-	local sz = opts.SizePx or (if opts.Mode == "CrossedStamp" then 72 else 20)
+	local sz = opts.SizePx or (if opts.Mode == "CrossedStamp" then 72 elseif opts.Mode == "Charter" then 44 else 20)
 	local seal = Theme.MakeFrame(parent, UDim2.new(0, sz, 0, sz), nil, Theme.WaxCrimson, 0)
 	seal.ZIndex = (parent:IsA("GuiObject") and parent.ZIndex or 1) + 4
 	Theme.Corner(seal, math.floor(sz / 2))
-	Theme.Stroke(seal, Color3.fromRGB(198, 108, 92), if opts.Mode == "CrossedStamp" then 1.8 else 1.2)
+	Theme.Stroke(seal, Color3.fromRGB(198, 108, 92), if opts.Mode ~= "Counter" then 1.8 else 1.2)
 
 	local inner = Theme.MakeFrame(
 		seal,
@@ -166,6 +167,30 @@ function MedievalKit.WaxSealBadge(parent: Instance, opts: WaxSealOpts): (Frame, 
 	inner.ZIndex = seal.ZIndex + 1
 	Theme.Corner(inner, math.floor(sz / 2))
 	Theme.Stroke(inner, Color3.fromRGB(228, 186, 114), 1)
+
+	if opts.Mode == "Charter" then
+		-- Dignified uncrossed crimson wax seal with gold embossed diamond & monogram
+		local crest = Theme.MakeFrame(inner, UDim2.new(0.58, 0, 0.58, 0), UDim2.new(0.5, 0, 0.5, 0), Theme.Gold, 0.72)
+		crest.AnchorPoint = Vector2.new(0.5, 0.5)
+		crest.Rotation = 45
+		crest.ZIndex = inner.ZIndex + 1
+		Theme.Stroke(crest, Theme.GoldBright, 1)
+
+		local lbl = Theme.MakeLabel(
+			seal,
+			opts.Text or "G",
+			UDim2.new(1, 0, 1, 0),
+			nil,
+			math.max(14, math.floor(sz * 0.40)),
+			Theme.GoldBright,
+			true,
+			Enum.TextXAlignment.Center,
+			Theme.FontDisplay
+		)
+		lbl.ZIndex = crest.ZIndex + 1
+		seal.Visible = true
+		return seal, lbl
+	end
 
 	if opts.Mode == "CrossedStamp" then
 		local slash1 = Theme.MakeFrame(seal, UDim2.new(0.86, 0, 0, 2), UDim2.new(0.5, 0, 0.5, 0), Color3.fromRGB(237, 226, 206), 0.15)
@@ -262,18 +287,23 @@ function MedievalKit.ForgedButton(
 	Theme.Corner(b, Theme.RadiusCard)
 	local stroke = Theme.Stroke(b, baseStroke, if variant == "Primary" and not isDisabled then 1.5 else 1.2)
 
-	-- Top bevel glint hairline
+	-- Top bevel glint + bottom recessed forged shadow (tactile plate feel)
 	if not isDisabled then
-		local glint = Theme.MakeFrame(b, UDim2.new(1, -6, 0, 1), UDim2.new(0, 3, 0, 1), Color3.fromRGB(255, 240, 210), 0.72)
+		local glint = Theme.MakeFrame(b, UDim2.new(1, -6, 0, 1), UDim2.new(0, 3, 0, 1), Color3.fromRGB(255, 244, 218), 0.42)
 		glint.ZIndex = b.ZIndex + 1
+		local foot = Theme.MakeFrame(b, UDim2.new(1, -4, 0, 2), UDim2.new(0, 2, 1, -2), Color3.fromRGB(16, 12, 10), 0.45)
+		foot.ZIndex = b.ZIndex + 1
 	end
 
 	if opts and opts.Hotkey and opts.Hotkey ~= "" then
-		local hk = Theme.MakeFrame(b, UDim2.new(0, 24, 0, 18), UDim2.new(1, -28, 0.5, -9), Color3.fromRGB(20, 17, 16), 0.3)
+		local btnPad = Instance.new("UIPadding")
+		btnPad.PaddingRight = UDim.new(0, 30)
+		btnPad.Parent = b
+		local hk = Theme.MakeFrame(b, UDim2.new(0, 22, 0, 18), UDim2.new(1, 2, 0.5, -9), Color3.fromRGB(28, 21, 16), 0.15)
 		hk.ZIndex = b.ZIndex + 2
 		Theme.Corner(hk, Theme.RadiusSharp)
 		Theme.Stroke(hk, baseStroke, 1)
-		local hkLbl = Theme.MakeLabel(hk, opts.Hotkey, UDim2.new(1, 0, 1, 0), nil, 14, Theme.GoldMuted, true, Enum.TextXAlignment.Center, Theme.FontMono)
+		local hkLbl = Theme.MakeLabel(hk, opts.Hotkey, UDim2.new(1, 0, 1, 0), nil, 14, Theme.TextPrimary, true, Enum.TextXAlignment.Center, Theme.FontMono)
 		hkLbl.ZIndex = hk.ZIndex + 1
 	end
 
@@ -323,8 +353,10 @@ function MedievalKit.LedgerPanel(
 	Theme.Stroke(panel, if goldBorder then Theme.BorderGold else Theme.Border, if goldBorder then 1.4 else 1.2)
 	Theme.ApplyGradient(panel, Color3.fromRGB(255, 255, 255), Color3.fromRGB(224, 214, 202), 90)
 
-	local topGlint = Theme.MakeFrame(panel, UDim2.new(1, -12, 0, 1), UDim2.new(0, 6, 0, 1), Theme.BorderLight, 0.55)
+	local topGlint = Theme.MakeFrame(panel, UDim2.new(1, -12, 0, 1), UDim2.new(0, 6, 0, 1), Theme.BorderLight, 0.42)
 	topGlint.ZIndex = panel.ZIndex + 2
+	local botBevel = Theme.MakeFrame(panel, UDim2.new(1, -6, 0, 2), UDim2.new(0, 3, 1, -2), Color3.fromRGB(12, 10, 9), 0.35)
+	botBevel.ZIndex = panel.ZIndex + 2
 
 	if not opts or opts.ShowRivets ~= false then
 		placeCornerRivets(panel, if goldBorder then Theme.Gold else Theme.BorderLight)
@@ -418,17 +450,26 @@ function MedievalKit.ParchmentCard(
 	sep.ZIndex = card.ZIndex + 2
 
 	if opts and opts.WaxSealText then
+		local isCharter = (not opts.WaxSealStamped) and (opts.WaxSealText == "G" or opts.WaxSealText == "I" or opts.WaxSealText == "CHARTER")
 		local sealFrame = MedievalKit.WaxSealBadge(card, {
-			Mode = if opts.WaxSealStamped then "CrossedStamp" else "Counter",
-			Text = opts.WaxSealText,
-			SizePx = if opts.WaxSealStamped then 64 else 36,
+			Mode = if opts.WaxSealStamped then "CrossedStamp" elseif isCharter then "Charter" else "Counter",
+			Text = if isCharter then "G" else opts.WaxSealText,
+			SizePx = if opts.WaxSealStamped then 64 elseif isCharter then 42 else 36,
 			AlwaysVisible = true,
 		})
 		sealFrame.AnchorPoint = Vector2.new(1, 0)
 		sealFrame.Position = UDim2.new(1, -14, 0, 10)
 	end
 
-	local body = Theme.MakeFrame(card, UDim2.new(1, 0, 1, -(headerH + 10)), UDim2.new(0, 0, 0, headerH + 10), Theme.SurfaceParchment, 1)
+	-- Ornamental manuscript footer rule (prevents tall parchments feeling like blank beige slabs)
+	local footRule = Theme.MakeFrame(card, UDim2.new(1, -32, 0, 1), UDim2.new(0, 16, 1, -13), Color3.fromRGB(142, 114, 78), 0.40)
+	footRule.ZIndex = card.ZIndex + 2
+	local footDiamond = Theme.MakeFrame(card, UDim2.new(0, 6, 0, 6), UDim2.new(0.5, 0, 1, -12), Color3.fromRGB(142, 114, 78), 0.25)
+	footDiamond.AnchorPoint = Vector2.new(0.5, 0.5)
+	footDiamond.Rotation = 45
+	footDiamond.ZIndex = card.ZIndex + 3
+
+	local body = Theme.MakeFrame(card, UDim2.new(1, 0, 1, -(headerH + 14)), UDim2.new(0, 0, 0, headerH + 10), Theme.SurfaceParchment, 1)
 	body.ZIndex = card.ZIndex + 2
 	Theme.Padding(body, padX, padY)
 
@@ -486,7 +527,7 @@ function MedievalKit.RibbonTab(
 	return b
 end
 
--- 6. Risk / Status Chip (shape pip + bold text for colorblind safety)
+-- 6. Risk / Status Chip (tightly paired shape pip + text, centered cleanly at any width)
 function MedievalKit.RiskChip(
 	parent: Instance,
 	label: string,
@@ -497,11 +538,22 @@ function MedievalKit.RiskChip(
 ): Frame
 	local borderCol, textCol, bgCol = resolveToneColors(tone, onParchment)
 	local chip = Theme.MakeFrame(parent, size, pos, bgCol, 0)
+	chip.ClipsDescendants = true
 	Theme.Corner(chip, 3)
 	Theme.Stroke(chip, borderCol, 1.2)
 
-	local pip = Theme.MakeFrame(chip, UDim2.new(0, 6, 0, 6), UDim2.new(0, 7, 0.5, 0), borderCol, 0)
-	pip.AnchorPoint = Vector2.new(0, 0.5)
+	local inner = Theme.MakeFrame(chip, UDim2.new(1, -10, 1, 0), UDim2.new(0.5, 0, 0, 0), bgCol, 1)
+	inner.AnchorPoint = Vector2.new(0.5, 0)
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = inner
+
+	local pip = Theme.MakeFrame(inner, UDim2.new(0, 6, 0, 6), nil, borderCol, 0)
+	pip.LayoutOrder = 1
 	if tone == "Crimson" or tone == "Gold" then
 		pip.Rotation = 45
 	elseif tone == "Verdant" then
@@ -509,18 +561,21 @@ function MedievalKit.RiskChip(
 	end
 
 	local lbl = Theme.MakeLabel(
-		chip,
+		inner,
 		label,
-		UDim2.new(1, -20, 1, 0),
-		UDim2.new(0, 16, 0, 0),
+		UDim2.new(0, 0, 1, 0),
+		nil,
 		14,
 		textCol,
 		true,
-		Enum.TextXAlignment.Center,
+		Enum.TextXAlignment.Left,
 		Theme.FontUI
 	)
+	lbl.AutomaticSize = Enum.AutomaticSize.X
+	lbl.TextWrapped = false
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.TextStrokeTransparency = 1
+	lbl.LayoutOrder = 2
 	return chip
 end
 
@@ -631,24 +686,26 @@ function MedievalKit.PortraitFrame(
 	}).AnchorPoint = Vector2.new(0.5, 0.5)
 
 	if opts and opts.VeteranRank and opts.VeteranRank ~= "" then
-		local rankBadge = Theme.MakeFrame(wrap, UDim2.new(0, 20, 0, 18), UDim2.new(0, -2, 0, -2), Theme.ChromeIron, 0)
+		local rankBadge = Theme.MakeFrame(wrap, UDim2.new(0, 20, 0, 18), UDim2.new(0, -4, 0, -4), Theme.ChromeIron, 0)
 		Theme.Corner(rankBadge, Theme.RadiusSharp)
 		Theme.Stroke(rankBadge, Theme.Gold, 1)
 		Theme.MakeLabel(rankBadge, opts.VeteranRank, UDim2.new(1, 0, 1, 0), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Center, Theme.FontDisplay)
 	end
 
 	if opts and opts.InjuredDays and opts.InjuredDays > 0 then
-		local inj = Theme.MakeFrame(wrap, UDim2.new(0, 28, 0, 18), UDim2.new(1, -26, 0, -2), Theme.WaxCrimson, 0)
+		local inj = Theme.MakeFrame(wrap, UDim2.new(0, 30, 0, 18), UDim2.new(1, -26, 0, -4), Theme.WaxCrimson, 0)
 		Theme.Corner(inj, Theme.RadiusSharp)
 		Theme.Stroke(inj, Color3.fromRGB(220, 130, 118), 1)
 		Theme.MakeLabel(inj, tostring(opts.InjuredDays) .. "d", UDim2.new(1, 0, 1, 0), nil, 14, Theme.TextPrimary, true, Enum.TextXAlignment.Center, Theme.FontMono)
 	end
 
 	if opts and opts.ScarCount and opts.ScarCount > 0 then
-		local scar = Theme.MakeFrame(wrap, UDim2.new(0, 28, 0, 18), UDim2.new(1, -26, 1, -16), Color3.fromRGB(48, 32, 30), 0)
+		local scarLabel = if opts.ScarCount == 1 then "1 Scar" else (tostring(opts.ScarCount) .. " Scars")
+		local scar = Theme.MakeFrame(wrap, UDim2.new(1, 4, 0, 18), UDim2.new(0.5, 0, 1, 2), Color3.fromRGB(48, 28, 26), 0)
+		scar.AnchorPoint = Vector2.new(0.5, 1)
 		Theme.Corner(scar, Theme.RadiusSharp)
 		Theme.Stroke(scar, Theme.CrimsonText, 1)
-		Theme.MakeLabel(scar, tostring(opts.ScarCount) .. "S", UDim2.new(1, 0, 1, 0), nil, 14, Theme.CrimsonText, true, Enum.TextXAlignment.Center, Theme.FontMono)
+		Theme.MakeLabel(scar, scarLabel, UDim2.new(1, 0, 1, 0), nil, 14, Theme.CrimsonText, true, Enum.TextXAlignment.Center, Theme.FontUI)
 	end
 
 	return wrap
@@ -734,7 +791,7 @@ function MedievalKit.GoldAmount(
 
 	local icon = MedievalKit.GoldIcon(row, iconPx)
 	icon.LayoutOrder = 1
-	local lbl = Theme.MakeLabel(row, text, UDim2.new(0, 0, 0, 20), nil, txtSize, col, true, Enum.TextXAlignment.Left, Theme.FontUI)
+	local lbl = Theme.MakeLabel(row, text, UDim2.new(0, 0, 0, 20), nil, txtSize, col, true, Enum.TextXAlignment.Left, Theme.FontMono)
 	lbl.AutomaticSize = Enum.AutomaticSize.X
 	lbl.TextWrapped = false
 	lbl.LayoutOrder = 2

@@ -129,15 +129,15 @@ function SettingsStore.GetSemanticPalette(): SemanticPalette
 		}
 	end
 	return {
-		Positive = Color3.fromRGB(122, 176, 118), -- Aged Verdant (readable on slate)
-		Danger = Color3.fromRGB(214, 92, 84),     -- Crimson Wax (readable on slate)
-		Warning = Color3.fromRGB(217, 162, 67),   -- Tarnished Amber
-		Info = Color3.fromRGB(134, 176, 208),     -- Cold Slate-Blue (readable on slate)
-		Gold = Color3.fromRGB(200, 155, 60),      -- Burnished Gold (#C89B3C)
-		BtnPositive = Color3.fromRGB(62, 96, 61), -- #3E603D
-		BtnDanger = Color3.fromRGB(142, 36, 32),  -- #8E2420
-		BtnInfo = Color3.fromRGB(63, 91, 112),    -- #3F5B70
-		BtnGold = Color3.fromRGB(156, 118, 38),   -- #9C7626
+		Positive = Color3.fromRGB(137, 196, 132), -- Aged Verdant (7.36:1 on chip)
+		Danger = Color3.fromRGB(232, 122, 114),   -- Crimson Wax (5.79:1 on iron)
+		Warning = Color3.fromRGB(228, 178, 78),   -- Tarnished Amber
+		Info = Color3.fromRGB(150, 192, 222),     -- Cold Slate-Blue (7.97:1 on chip)
+		Gold = Color3.fromRGB(228, 190, 106),     -- Bright Burnished Gold
+		BtnPositive = Color3.fromRGB(58, 92, 57), -- 5.91:1 with cream ink
+		BtnDanger = Color3.fromRGB(142, 36, 32),  -- 6.76:1 with cream ink
+		BtnInfo = Color3.fromRGB(58, 87, 110),    -- 5.91:1 with cream ink
+		BtnGold = Color3.fromRGB(200, 155, 60),   -- #C89B3C (7.05:1 with InkOnGold)
 	}
 end
 

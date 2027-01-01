@@ -36,38 +36,39 @@ local Theme = {
 
 	-- Strict 4-Accent Semantic System
 	WaxCrimson = Color3.fromRGB(142, 36, 32),        -- #8E2420 seals / alerts / danger
-	CrimsonText = Color3.fromRGB(214, 92, 84),       -- #D65C54 readable red on slate
+	CrimsonText = Color3.fromRGB(232, 122, 114),     -- #E87A72 WCAG AA readable red on slate (5.79:1)
 	Verdant = Color3.fromRGB(74, 112, 73),           -- #4A7049 healthy / positive / sabotaged
-	VerdantText = Color3.fromRGB(122, 176, 118),     -- #7AB076 readable green on slate
+	VerdantText = Color3.fromRGB(137, 196, 132),     -- #89C484 WCAG AA readable green on slate (7.36:1)
 	SlateBlue = Color3.fromRGB(79, 109, 133),        -- #4F6D85 scouting / intel / timers
-	SlateBlueText = Color3.fromRGB(134, 176, 208),   -- #86B0D0 readable blue on slate
+	SlateBlueText = Color3.fromRGB(150, 192, 222),   -- #96C0DE WCAG AA readable blue on slate (7.97:1)
 
 	Ember = Color3.fromRGB(184, 82, 51),
 	Arcane = Color3.fromRGB(79, 109, 133),
-	ArcaneBright = Color3.fromRGB(134, 176, 208),
-	Frost = Color3.fromRGB(134, 176, 208),
+	ArcaneBright = Color3.fromRGB(150, 192, 222),
+	Frost = Color3.fromRGB(150, 192, 222),
 
-	-- Cream Ink (dark surfaces) & Sepia Ink (parchment surfaces)
-	TextPrimary = Color3.fromRGB(237, 226, 206),     -- #EDE2CE
-	TextSecondary = Color3.fromRGB(184, 170, 149),   -- #B8AA95
-	TextMuted = Color3.fromRGB(142, 127, 107),       -- #8E7F6B
-	InkSepia = Color3.fromRGB(38, 30, 24),           -- #261E18
-	InkSepiaMuted = Color3.fromRGB(90, 74, 59),      -- #5A4A3B
+	-- Cream Ink (dark surfaces), Stamped Dark Ink (on burnished gold), & Sepia Ink (parchment)
+	TextPrimary = Color3.fromRGB(237, 226, 206),     -- #EDE2CE (11.82:1 on SlateVellum)
+	TextSecondary = Color3.fromRGB(204, 192, 172),   -- #CCC0AC
+	TextMuted = Color3.fromRGB(172, 160, 142),       -- #ACA08E (5.90:1 on SlateVellum, 6.35:1 on ChromeIron)
+	InkOnGold = Color3.fromRGB(28, 21, 16),          -- #1C1510 (7.05:1 on Burnished Gold #C89B3C)
+	InkSepia = Color3.fromRGB(38, 30, 24),           -- #261E18 (10.77:1 on Parchment)
+	InkSepiaMuted = Color3.fromRGB(90, 74, 59),      -- #5A4A3B (5.57:1 on Parchment)
 	TextOutline = Color3.fromRGB(14, 11, 10),
 
 	-- Base semantic colors (prefer Theme.GetSemantic() for colorblind support)
-	AccentGreen = Color3.fromRGB(122, 176, 118),
-	AccentRed = Color3.fromRGB(214, 92, 84),
-	AccentBlue = Color3.fromRGB(134, 176, 208),
-	AccentAmber = Color3.fromRGB(200, 155, 60),
-	AccentPurple = Color3.fromRGB(164, 132, 188),
+	AccentGreen = Color3.fromRGB(137, 196, 132),
+	AccentRed = Color3.fromRGB(232, 122, 114),
+	AccentBlue = Color3.fromRGB(150, 192, 222),
+	AccentAmber = Color3.fromRGB(228, 190, 106),
+	AccentPurple = Color3.fromRGB(178, 148, 204),
 
 	-- Crisp Forged Button Fills
-	BtnGreen = Color3.fromRGB(62, 96, 61),
+	BtnGreen = Color3.fromRGB(58, 92, 57),
 	BtnRed = Color3.fromRGB(142, 36, 32),
 	BtnEmber = Color3.fromRGB(142, 46, 32),
-	BtnBlue = Color3.fromRGB(63, 91, 112),
-	BtnGold = Color3.fromRGB(156, 118, 38),
+	BtnBlue = Color3.fromRGB(58, 87, 110),
+	BtnGold = Color3.fromRGB(200, 155, 60),
 	BtnNeutral = Color3.fromRGB(48, 41, 36),
 	BtnDisabled = Color3.fromRGB(30, 26, 23),
 
@@ -81,11 +82,11 @@ local Theme = {
 	RadiusCard = 4,
 	RadiusFrame = 4,
 
-	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Legible Sans + Sturdy Bold Numerals)
+	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Legible Sans + Mandatory Tabular Numerals)
 	FontDisplay = Enum.Font.Merriweather,
 	FontUI = Enum.Font.GothamBold,
 	FontBody = Enum.Font.GothamMedium,
-	FontMono = Enum.Font.GothamBold,
+	FontMono = Enum.Font.RobotoMono,
 }
 
 local CLASS_MONOGRAMS: { [string]: string } = {
@@ -572,11 +573,12 @@ function Theme.MakeButton(
 	b.Position = pos or UDim2.new(0, 0, 0, 0)
 	b.BackgroundColor3 = baseColor
 	b.BackgroundTransparency = if isDisabled then 0.15 else 0
+	local isGoldFill = not isDisabled and (baseColor == Theme.BtnGold or baseColor == Theme.Gold or baseColor == Theme.GetSemantic().BtnGold)
 	b.Text = text
 	b.TextSize = math.max(14, textSize or 14)
-	b.TextColor3 = if isDisabled then Theme.TextMuted else Theme.TextPrimary
+	b.TextColor3 = if isDisabled then Theme.TextMuted elseif isGoldFill then Theme.InkOnGold else Theme.TextPrimary
 	b.TextStrokeColor3 = Theme.TextOutline
-	b.TextStrokeTransparency = if highContrast and not isDisabled then 0.35 else 1
+	b.TextStrokeTransparency = if highContrast and not isDisabled and not isGoldFill then 0.35 else 1
 	b.Font = Theme.FontUI
 	b.BorderSizePixel = 0
 	b.AutoButtonColor = false

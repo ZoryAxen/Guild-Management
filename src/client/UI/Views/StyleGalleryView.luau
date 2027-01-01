@@ -86,8 +86,8 @@ function StyleGalleryView.Render(container: Frame, onClose: () -> ())
 		MedievalKit.RiskChip(b2, ch.Label, ch.Tone, UDim2.new(0.19, -4, 0, 28), UDim2.new(0.41 + xOff * 0.196, 0, 0, 6 + yOff * 36), false)
 	end
 
-	-- Section 3: 1-20 Stat Bars & Worst-Case Hero Card
-	local rowMid = Theme.MakeFrame(scroll, UDim2.new(1, 0, 0, 248), nil, Theme.BgVoid, 1)
+	-- Section 3 & 4: 1-20 Stat Bars & Worst-Case Hero Card / Selective Parchment Card
+	local rowMid = Theme.MakeFrame(scroll, UDim2.new(1, 0, 0, 276), nil, Theme.BgVoid, 1)
 	rowMid.LayoutOrder = 3
 
 	local _, _, b3 = MedievalKit.LedgerPanel(rowMid, "3. 1-20 STAT BARS & WORST-CASE HERO", UDim2.new(0.50, -6, 1, 0), nil, { GoldBorder = true })
@@ -121,21 +121,33 @@ function StyleGalleryView.Render(container: Frame, onClose: () -> ())
 	bodyTxt.TextStrokeTransparency = 1
 	bodyTxt.TextYAlignment = Enum.TextYAlignment.Top
 
-	MedievalKit.ForgedButton(b4, "Accept 4,250 Gold", UDim2.new(0.48, -2, 0, 38), UDim2.new(0, 0, 1, -40), { Variant = "Verdant" })
-	MedievalKit.ForgedButton(b4, "Reject Offer", UDim2.new(0.48, -2, 0, 38), UDim2.new(0.52, 2, 1, -40), { Variant = "Crimson" })
+	MedievalKit.ForgedButton(b4, "Accept 4,250 Gold", UDim2.new(0.48, -2, 0, 38), UDim2.new(0, 0, 1, -46), { Variant = "Verdant" })
+	MedievalKit.ForgedButton(b4, "Reject Offer", UDim2.new(0.48, -2, 0, 38), UDim2.new(0.52, 2, 1, -46), { Variant = "Crimson" })
 
 	-- Section 5: Progress Tracks & Asset Slot Fallbacks
-	local s5, _, b5 = MedievalKit.LedgerPanel(scroll, "4. PARALLEL PROGRESS TRACKS & ASSET SLOTS", UDim2.new(1, 0, 0, 210), nil, { GoldBorder = false })
+	local s5, _, b5 = MedievalKit.LedgerPanel(scroll, "5. PARALLEL PROGRESS TRACKS & ASSET SLOTS", UDim2.new(1, 0, 0, 224), nil, { GoldBorder = false })
 	s5.LayoutOrder = 4
 
-	MedievalKit.ProgressTrack(b5, "Squad Alpha: Obsidian Crypts", "Sabotage Run • Iron Phalanx", 0.65, "2d left", "Crimson", UDim2.new(0.54, -8, 0, 52), UDim2.new(0, 0, 0, 0))
-	MedievalKit.ProgressTrack(b5, "Infirmary: Bartholomew Ironshield", "Bruised Ribs • Chief Physician", 0.40, "3d left", "Slate", UDim2.new(0.54, -8, 0, 52), UDim2.new(0, 0, 0, 58))
-	MedievalKit.ProgressTrack(b5, "Scouting: Unidentified Prospect", "Fog-of-War Probe • Spymaster", 0.80, "1d left", "Verdant", UDim2.new(0.54, -8, 0, 52), UDim2.new(0, 0, 0, 116))
+	MedievalKit.ProgressTrack(b5, "Squad Alpha: Obsidian Crypts", "Sabotage Run • Iron Phalanx", 0.65, "2d left", "Crimson", UDim2.new(0.52, -8, 0, 52), UDim2.new(0, 0, 0, 0))
+	MedievalKit.ProgressTrack(b5, "Infirmary: Bartholomew Ironshield", "Bruised Ribs • Chief Physician", 0.40, "3d left", "Slate", UDim2.new(0.52, -8, 0, 52), UDim2.new(0, 0, 0, 58))
+	MedievalKit.ProgressTrack(b5, "Scouting: Unidentified Prospect", "Fog-of-War Probe • Spymaster", 0.80, "1d left", "Verdant", UDim2.new(0.52, -8, 0, 52), UDim2.new(0, 0, 0, 116))
 
-	AssetRegistry.RenderSlot(b5, "Portrait:Mage", UDim2.new(0, 82, 0, 96), UDim2.new(0.57, 0, 0, 4))
-	AssetRegistry.RenderSlot(b5, "Item:Weapon", UDim2.new(0, 82, 0, 82), UDim2.new(0.66, 0, 0, 10))
-	AssetRegistry.RenderSlot(b5, "Item:Artifact", UDim2.new(0, 82, 0, 82), UDim2.new(0.75, 0, 0, 10))
-	AssetRegistry.RenderSlot(b5, "Boss:iron_warlord", UDim2.new(0, 148, 0, 106), UDim2.new(0.84, 0, 0, 4))
+	local assetRow = Theme.MakeFrame(b5, UDim2.new(0.48, 0, 0, 116), UDim2.new(0.52, 6, 0, 20), Theme.ChromeIron, 1)
+	local arLay = Instance.new("UIListLayout")
+	arLay.SortOrder = Enum.SortOrder.LayoutOrder
+	arLay.FillDirection = Enum.FillDirection.Horizontal
+	arLay.VerticalAlignment = Enum.VerticalAlignment.Center
+	arLay.Padding = UDim.new(0, 10)
+	arLay.Parent = assetRow
+
+	local a1 = AssetRegistry.RenderSlot(assetRow, "Portrait:Mage", UDim2.new(0, 82, 0, 96))
+	a1.LayoutOrder = 1
+	local a2 = AssetRegistry.RenderSlot(assetRow, "Item:Weapon", UDim2.new(0, 82, 0, 82))
+	a2.LayoutOrder = 2
+	local a3 = AssetRegistry.RenderSlot(assetRow, "Item:Artifact", UDim2.new(0, 82, 0, 82))
+	a3.LayoutOrder = 3
+	local a4 = AssetRegistry.RenderSlot(assetRow, "Boss:iron_warlord", UDim2.new(0, 148, 0, 106))
+	a4.LayoutOrder = 4
 end
 
 return StyleGalleryView

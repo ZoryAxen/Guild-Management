@@ -116,7 +116,7 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- LEFT 2: CENTRAL OPERATIONS BOARD (Parallel Timed Tracks)
 	-- ========================================================================
-	local opsPanel, opsHead, opsBody = MedievalKit.LedgerPanel(leftCol, "OPERATIONS BOARD", UDim2.new(1, 0, 0.39, -30), UDim2.new(0, 0, 0, 66), { GoldBorder = false })
+	local opsPanel, opsHead, opsBody = MedievalKit.LedgerPanel(leftCol, "OPERATIONS BOARD", UDim2.new(1, 0, 0.32, -26), UDim2.new(0, 0, 0, 66), { GoldBorder = false })
 
 	local injuredHeroes: { Types.ScoutedAdventurerView } = {}
 	for _, adv in ipairs(state.Roster) do
@@ -251,7 +251,15 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 	-- ========================================================================
 	-- LEFT 3: CONTRACTS BOARD (Power-Up vs. Sabotage + Salvage)
 	-- ========================================================================
-	local _, cHead, cBody = MedievalKit.LedgerPanel(leftCol, "CONTRACTS BOARD", UDim2.new(1, 0, 0.61, -46), UDim2.new(0, 0, 0.39, 46), { GoldBorder = false })
+	local _, cHead, cBody = MedievalKit.LedgerPanel(leftCol, "CONTRACTS BOARD", UDim2.new(1, 0, 0.68, -48), UDim2.new(0, 0, 0.32, 48), { GoldBorder = false })
+
+	local cTabLayout = Instance.new("UIListLayout")
+	cTabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cTabLayout.FillDirection = Enum.FillDirection.Horizontal
+	cTabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	cTabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	cTabLayout.Padding = UDim.new(0, 6)
+	cTabLayout.Parent = cHead
 
 	local filters: { { Id: ContractFilter, Label: string } } = {
 		{ Id = "All", Label = "All" },
@@ -259,7 +267,8 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 		{ Id = "Sabotage", Label = "Sabotage" },
 	}
 	for i, f in ipairs(filters) do
-		local b = MedievalKit.RibbonTab(cHead, f.Label, contractFilter == f.Id, UDim2.new(0, if f.Id == "All" then 56 else 84, 1, 0), UDim2.new(1, -(242 - (i - 1) * 86) + (if i == 1 then 24 else 0), 0, 0), { TextSize = 14 })
+		local b = MedievalKit.RibbonTab(cHead, f.Label, contractFilter == f.Id, UDim2.new(0, if f.Id == "All" then 54 else 86, 1, 0), nil, { TextSize = 14 })
+		b.LayoutOrder = i
 		b.MouseButton1Click:Connect(function()
 			contractFilter = f.Id
 			PortalView.Render(container, StateStore.Get(), hooks)
@@ -296,8 +305,8 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 		Theme.Stroke(card, Theme.Border, 1)
 		Theme.Padding(card, 10, 6)
 
-		MedievalKit.RiskChip(card, sc.Category:upper(), tone, UDim2.new(0, 112, 0, 22), UDim2.new(0, 0, 0, 0), false)
-		Theme.MakeLabel(card, sc.Title, UDim2.new(1, -244, 0, 22), UDim2.new(0, 120, 0, 0), 15, Theme.TextPrimary, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+		MedievalKit.RiskChip(card, if sc.Category == "PowerUp" then "POWER-UP" else sc.Category:upper(), tone, UDim2.new(0, 118, 0, 22), UDim2.new(0, 0, 0, 0), false)
+		Theme.MakeLabel(card, sc.Title, UDim2.new(1, -252, 0, 22), UDim2.new(0, 126, 0, 0), 15, Theme.TextPrimary, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
 		local metaRow = Theme.MakeFrame(card, UDim2.new(1, -128, 0, 20), UDim2.new(0, 0, 0, 25), Theme.SlateVellum, 1)
 		local mrLay = Instance.new("UIListLayout")
 		mrLay.SortOrder = Enum.SortOrder.LayoutOrder
@@ -401,13 +410,45 @@ function PortalView.Render(container: Frame, state: Types.ClientStateSnapshot, h
 		card.MouseButton1Click:Connect(function() hooks.OpenMissive(ev.Id) end)
 	end
 
+	-- Fill Day-1 void purposefully when inbox has few items
+	if not urgentEv and shown <= 2 then
+		local livingCount, readyCount = 0, 0
+		for _, a in ipairs(state.Roster) do
+			if not a.IsDead then
+				livingCount += 1
+				if not a.Injury and not a.AssignedExpeditionId then readyCount += 1 end
+			end
+		end
+		local readyPct = if livingCount > 0 then math.floor((readyCount / livingCount) * 100 + 0.5) else 0
+		local wageDays = 7 - ((state.CurrentDay - 1) % 7)
+		local wageTotal = state.WeeklyWages + state.WeeklyUpkeep
+		local brief = Theme.MakeFrame(miniList, UDim2.new(1, 0, 0, 96), nil, Theme.BgInset, 0.2)
+		brief.LayoutOrder = shown + 1
+		Theme.Corner(brief, Theme.RadiusCard)
+		Theme.Stroke(brief, Theme.Border, 1)
+		Theme.Padding(brief, 10, 8)
+		Theme.MakeLabel(brief, "DAILY GUILD BRIEF", UDim2.new(1, 0, 0, 18), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+		Theme.MakeLabel(brief, string.format("Next Wage Day: %dd  •  Upkeep: %s", wageDays, StatCalculator.FormatNumber(wageTotal)), UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 24), 14, if state.Gold >= wageTotal then Theme.TextPrimary else sem.Danger, false, Enum.TextXAlignment.Left, Theme.FontMono)
+		Theme.MakeLabel(brief, string.format("Ready Roster: %d/%d (%d%%)", readyCount, livingCount, readyPct), UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 46), 14, Theme.VerdantText, false, Enum.TextXAlignment.Left, Theme.FontMono)
+		Theme.MakeLabel(brief, "Advance time with CONTINUE to resolve operations.", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 0, 66), 14, Theme.TextMuted, false)
+	end
+
 	-- ========================================================================
 	-- RIGHT 2: SWAPPABLE GUILD LEDGER (Party | Rivals | Vault)
 	-- ========================================================================
 	local _, lHead, lBody = MedievalKit.LedgerPanel(rightCol, "GUILD LEDGER", UDim2.new(1, 0, 0.50, -5), UDim2.new(0, 0, 0.50, 5), { GoldBorder = false })
+	local lTabLayout = Instance.new("UIListLayout")
+	lTabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	lTabLayout.FillDirection = Enum.FillDirection.Horizontal
+	lTabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	lTabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	lTabLayout.Padding = UDim.new(0, 6)
+	lTabLayout.Parent = lHead
+
 	local lTabs: { LedgerTab } = { "Party", "Rivals", "Vault" }
 	for i, lt in ipairs(lTabs) do
-		local b = MedievalKit.RibbonTab(lHead, lt, ledgerTab == lt, UDim2.new(0, 64, 1, 0), UDim2.new(1, -((3 - i + 1) * 68) + 4, 0, 0), { TextSize = 14 })
+		local b = MedievalKit.RibbonTab(lHead, lt, ledgerTab == lt, UDim2.new(0, 64, 1, 0), nil, { TextSize = 14 })
+		b.LayoutOrder = i
 		b.MouseButton1Click:Connect(function()
 			ledgerTab = lt
 			PortalView.Render(container, StateStore.Get(), hooks)

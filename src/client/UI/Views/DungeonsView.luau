@@ -11,6 +11,7 @@ local StatCalculator = require(ReplicatedStorage.Shared.Util.StatCalculator)
 local StateStore = require(script.Parent.Parent.Parent.Controllers.StateStore)
 local Theme = require(script.Parent.Parent.Theme)
 local TooltipController = require(script.Parent.Parent.Components.TooltipController)
+local MedievalKit = require(script.Parent.Parent.Components.MedievalKit)
 
 local DungeonsView = {}
 
@@ -79,7 +80,7 @@ local function ensureFormation(adv: Types.ScoutedAdventurerView): Types.Formatio
 		local preferFront = (adv.ClassId == "Tank" or adv.ClassId == "Warrior")
 		if preferFront and f < 2 then
 			unitFormation[adv.Id] = "Front"
-		elseif b < 3 then
+		elseif b < 2 then
 			unitFormation[adv.Id] = "Back"
 		else
 			unitFormation[adv.Id] = "Front"
@@ -186,15 +187,29 @@ function DungeonsView.Render(
 	for scIdx, sc in ipairs(state.SideContracts or {}) do
 		if not sc.Completed then
 			local cCol = if sc.Category == "Sabotage" then sem.Danger elseif sc.Category == "Vanguard" then Theme.Gold else sem.Positive
+			local tone: MedievalKit.ChipTone = if sc.Category == "Sabotage" then "Crimson" elseif sc.Category == "Vanguard" then "Gold" else "Verdant"
+			local scLabel = if sc.Category == "PowerUp" then "POWER-UP" else sc.Category:upper()
 			local scCard = Theme.MakeOrnatePanel(dList, UDim2.new(1, 0, 0, 88), nil, Theme.BgCard, 0.03, sc.Category == "Sabotage")
 			scCard.LayoutOrder = 5 + scIdx
 			Theme.Padding(scCard, 10, 8)
-			Theme.MakeHeraldicBadge(scCard, sc.Category:upper(), cCol, UDim2.new(0, 0, 0, 0), UDim2.new(0, 108, 0, 22), "Square")
-			Theme.MakeLabel(scCard, sc.Title, UDim2.new(0.64, -116, 0, 22), UDim2.new(0, 116, 0, 0), 14, Theme.TextPrimary, true)
-			Theme.MakeLabel(scCard, string.format("%dd • OVR %d • %s", sc.DurationDays, sc.RecommendedOvr, sc.RiskRating), UDim2.new(0.36, 0, 0, 20), UDim2.new(0.64, 0, 0, 0), 12, cCol, true, Enum.TextXAlignment.Right, Theme.FontMono)
-			Theme.MakeLabel(scCard, sc.ImpactLabel .. "  •  +" .. StatCalculator.FormatGold(sc.GoldReward), UDim2.new(0.64, 0, 0, 20), UDim2.new(0, 0, 0, 26), 13, Theme.GoldMuted, false)
-			Theme.MakeLabel(scCard, sc.Description, UDim2.new(0.64, 0, 0, 28), UDim2.new(0, 0, 0, 46), 12, Theme.TextSecondary, false)
-			local scBtn = Theme.MakeButton(scCard, "Deploy (" .. selectedMode .. ")", UDim2.new(0, 128, 0, 32), UDim2.new(1, -130, 1, -34), if sc.Category == "Sabotage" then sem.BtnDanger else sem.BtnInfo, 12)
+			MedievalKit.RiskChip(scCard, scLabel, tone, UDim2.new(0, 118, 0, 22), UDim2.new(0, 0, 0, 0), false)
+			local scTitle = Theme.MakeLabel(scCard, sc.Title, UDim2.new(0.66, -126, 0, 22), UDim2.new(0, 126, 0, 0), 14, Theme.TextPrimary, true)
+			scTitle.TextTruncate = Enum.TextTruncate.AtEnd
+			Theme.MakeLabel(scCard, string.format("%dd • OVR %d • %s", sc.DurationDays, sc.RecommendedOvr, sc.RiskRating), UDim2.new(0.34, 0, 0, 20), UDim2.new(0.66, 0, 0, 0), 14, cCol, true, Enum.TextXAlignment.Right, Theme.FontMono)
+			local scImp = Theme.MakeFrame(scCard, UDim2.new(0.66, 0, 0, 20), UDim2.new(0, 0, 0, 26), Theme.BgCard, 1)
+			local siLay = Instance.new("UIListLayout")
+			siLay.SortOrder = Enum.SortOrder.LayoutOrder
+			siLay.FillDirection = Enum.FillDirection.Horizontal
+			siLay.VerticalAlignment = Enum.VerticalAlignment.Center
+			siLay.Padding = UDim.new(0, 6)
+			siLay.Parent = scImp
+			local siLbl = Theme.MakeLabel(scImp, sc.ImpactLabel .. "  •", UDim2.new(0, 0, 0, 20), nil, 14, Theme.GoldMuted, false)
+			siLbl.AutomaticSize = Enum.AutomaticSize.X
+			siLbl.TextWrapped = false
+			siLbl.LayoutOrder = 1
+			MedievalKit.GoldAmount(scImp, sc.GoldReward, { SizePx = 15, TextSize = 14, ShowSign = true, Color = Theme.GoldBright }).LayoutOrder = 2
+			Theme.MakeLabel(scCard, sc.Description, UDim2.new(0.66, 0, 0, 28), UDim2.new(0, 0, 0, 46), 14, Theme.TextSecondary, false)
+			local scBtn = MedievalKit.ForgedButton(scCard, "Deploy (" .. selectedMode .. ")", UDim2.new(0, 132, 0, 32), UDim2.new(1, -132, 1, -34), { Variant = if sc.Category == "Sabotage" then "Crimson" else "Slate" })
 			scBtn.MouseButton1Click:Connect(function()
 				local ids: { string } = {}
 				for pid, picked in pairs(selectedParty) do
@@ -243,17 +258,42 @@ function DungeonsView.Render(
 		local prefix = if d.IsMilestone then "MILESTONE • " else ""
 		Theme.MakeLabel(card, prefix .. d.Name, UDim2.new(0.70, -10, 0, 24), UDim2.new(0, 12, 0, 8), 16, titleColor, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
 		Theme.MakeLabel(card, d.Subtitle, UDim2.new(0.70, -10, 0, 18), UDim2.new(0, 12, 0, 32), 14, if d.IsMilestone then sem.Warning else Theme.TextMuted, true)
-		Theme.MakeLabel(
-			card,
-			string.format("OVR %d • %dd • %s • Relic %d%%", d.RecommendedOvr, d.DurationDays, StatCalculator.FormatGold(d.BaseGoldReward), math.floor(d.ArtifactDropChance * 100)),
-			UDim2.new(1, -24, 0, 18),
-			UDim2.new(0, 12, 0, 54),
-			13,
+		local metaLine = Theme.MakeFrame(card, UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 52), Theme.BgCard, 1)
+		local mlLay = Instance.new("UIListLayout")
+		mlLay.SortOrder = Enum.SortOrder.LayoutOrder
+		mlLay.FillDirection = Enum.FillDirection.Horizontal
+		mlLay.VerticalAlignment = Enum.VerticalAlignment.Center
+		mlLay.Padding = UDim.new(0, 6)
+		mlLay.Parent = metaLine
+		local mTxt = Theme.MakeLabel(
+			metaLine,
+			string.format("OVR %d • %dd •", d.RecommendedOvr, d.DurationDays),
+			UDim2.new(0, 0, 0, 20),
+			nil,
+			14,
 			Theme.TextSecondary,
 			false,
 			Enum.TextXAlignment.Left,
 			Theme.FontMono
 		)
+		mTxt.AutomaticSize = Enum.AutomaticSize.X
+		mTxt.TextWrapped = false
+		mTxt.LayoutOrder = 1
+		MedievalKit.GoldAmount(metaLine, d.BaseGoldReward, { SizePx = 15, TextSize = 14, Color = Theme.GoldBright }).LayoutOrder = 2
+		local rTxt = Theme.MakeLabel(
+			metaLine,
+			string.format("• Relic %d%%", math.floor(d.ArtifactDropChance * 100)),
+			UDim2.new(0, 0, 0, 20),
+			nil,
+			14,
+			Theme.TextSecondary,
+			false,
+			Enum.TextXAlignment.Left,
+			Theme.FontMono
+		)
+		rTxt.AutomaticSize = Enum.AutomaticSize.X
+		rTxt.TextWrapped = false
+		rTxt.LayoutOrder = 3
 		local defFull = d :: DungeonDefFull
 		Theme.MakeLabel(
 			card,
@@ -292,29 +332,27 @@ function DungeonsView.Render(
 		right,
 		dungeonDef.Name,
 		dungeonDef.Description,
-		string.format("REC %d OVR", dungeonDef.RecommendedOvr)
+		nil
 	)
-
-	-- Sub-tab toggle
-	local tabBar = Theme.MakeFrame(right, UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 0, 54), Theme.BgPanel, 1)
-	local tacBtn = Theme.MakeButton(tabBar, "TACTICS & LINEUP", UDim2.new(0.39, -2, 1, 0), UDim2.new(0, 0, 0, 0), if activeTab == "Tactics" then sem.BtnInfo else Theme.BgCard, 13)
-	local intBtn = Theme.MakeButton(tabBar, "OPPOSITION INTEL", UDim2.new(0.39, -2, 1, 0), UDim2.new(0.40, 0, 0, 0), if activeTab == "Intel" then sem.BtnInfo else Theme.BgCard, 13)
-	local dosBtn = Theme.MakeButton(tabBar, "Dossier", UDim2.new(0.20, 0, 1, 0), UDim2.new(0.80, 0, 0, 0), Theme.BtnGold, 13)
-	tacBtn.MouseButton1Click:Connect(function()
-		activeTab = "Tactics"
-		DungeonsView.Render(container, StateStore.Get(), "Prep", hooks)
-	end)
-	intBtn.MouseButton1Click:Connect(function()
-		activeTab = "Intel"
-		DungeonsView.Render(container, StateStore.Get(), "Intel", hooks)
-	end)
+	Theme.MakeLabel(
+		right,
+		string.format("REC %d OVR", dungeonDef.RecommendedOvr),
+		UDim2.new(0, 120, 0, 26),
+		UDim2.new(1, -224, 0, 2),
+		14,
+		Theme.GoldMuted,
+		true,
+		Enum.TextXAlignment.Right,
+		Theme.FontMono
+	)
+	local dosBtn = MedievalKit.ForgedButton(right, "Dossier", UDim2.new(0, 96, 0, 28), UDim2.new(1, -96, 0, 0), { Variant = "Primary" })
 	dosBtn.MouseButton1Click:Connect(function()
 		if hooks and hooks.OpenDungeon then
 			hooks.OpenDungeon(dungeonDef.Id)
 		end
 	end)
 
-	-- Intel summary strip
+	-- Intel summary strip (single clean row — duplicate sub-tab bar removed; Row 2 Chrome switches Prep/Intel)
 	local topoCount = #def.Topology
 	local forkCount = 0
 	for _, n in ipairs(def.Topology) do
@@ -326,7 +364,7 @@ function DungeonsView.Render(
 		right,
 		string.format("Dmg: %s  |  %d Rooms (%d Forks)  |  Counters: %s", def.Scouting.PrimaryDamage, topoCount, forkCount, table.concat(def.Scouting.RecommendedCounters, "  •  ")),
 		UDim2.new(1, -12, 0, 22),
-		UDim2.new(0, 0, 0, 92),
+		UDim2.new(0, 0, 0, 54),
 		14,
 		Theme.TextSecondary,
 		false,
@@ -334,8 +372,9 @@ function DungeonsView.Render(
 		Theme.FontBody
 	)
 
-	-- Tab content scroll (above fixed Dispatch CTA)
-	local tabContent = Theme.MakeScrollList(right, UDim2.new(1, 0, 1, -170), UDim2.new(0, 0, 0, 122), 8)
+	-- Tab content scroll (strictly terminates 14px above bottom CTA divider — zero overlap!)
+	local tabContent = Theme.MakeScrollList(right, UDim2.new(1, 0, 1, -144), UDim2.new(0, 0, 0, 82), 8)
+	Theme.MakeFrame(right, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -56), Theme.Border, 0.25)
 
 	local pickedIds: { string } = {}
 	local ovrSum = 0
@@ -457,7 +496,7 @@ function DungeonsView.Render(
 		Theme.Stroke(formStrip, Theme.BorderGold, 1)
 		Theme.MakeLabel(
 			formStrip,
-			string.format("FORMATION:  Frontline %d/2 (+8%% Mit & Threat)   •   Backline %d/3 (+10%% Mana Efficiency)", fCount, bCount),
+			string.format("FORMATION:  Frontline %d/2 (+8%% Mit & Threat)   •   Backline %d/2 (+10%% Mana Efficiency)", fCount, bCount),
 			UDim2.new(1, -12, 1, 0),
 			UDim2.new(0, 6, 0, 0),
 			12,
@@ -523,7 +562,7 @@ function DungeonsView.Render(
 				)
 				formBtn.MouseButton1Click:Connect(function()
 					local curF, curB = countFormation()
-					if fRow == "Front" and curB < 3 then
+					if fRow == "Front" and curB < 2 then
 						unitFormation[adv.Id] = "Back"
 					elseif fRow == "Back" and curF < 2 then
 						unitFormation[adv.Id] = "Front"

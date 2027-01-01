@@ -197,10 +197,32 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	AssetRegistry.RenderSlot(primaryBar, "Emblem:Guild", UDim2.new(0, 34, 0, 38), UDim2.new(0, 0, 0.5, -19))
 	local guildLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 212, 0, 20), UDim2.new(0, 42, 0, 1), 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
 	guildLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	local econCoin = MedievalKit.GoldIcon(primaryBar, 16, UDim2.new(0, 42, 0, 25))
+	local econRow = Theme.MakeFrame(primaryBar, UDim2.new(0, 218, 0, 20), UDim2.new(0, 42, 0, 23), Theme.ChromeIron, 1)
+	local econLayout = Instance.new("UIListLayout")
+	econLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	econLayout.FillDirection = Enum.FillDirection.Horizontal
+	econLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	econLayout.Padding = UDim.new(0, 5)
+	econLayout.Parent = econRow
+
+	local econCoin = MedievalKit.GoldIcon(econRow, 15)
 	econCoin.Name = "TopGoldCoin"
-	local econLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 128, 0, 20), UDim2.new(0, 62, 0, 23), 14, Theme.Gold, true, Enum.TextXAlignment.Left, Theme.FontUI)
-	local rosterMiniLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 64, 0, 20), UDim2.new(0, 192, 0, 23), 14, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontUI)
+	econCoin.LayoutOrder = 1
+
+	local goldValLabel = Theme.MakeLabel(econRow, "", UDim2.new(0, 0, 0, 20), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontMono)
+	goldValLabel.AutomaticSize = Enum.AutomaticSize.X
+	goldValLabel.TextWrapped = false
+	goldValLabel.LayoutOrder = 2
+
+	local deltaLabel = Theme.MakeLabel(econRow, "", UDim2.new(0, 0, 0, 20), nil, 14, Theme.CrimsonText, true, Enum.TextXAlignment.Left, Theme.FontMono)
+	deltaLabel.AutomaticSize = Enum.AutomaticSize.X
+	deltaLabel.TextWrapped = false
+	deltaLabel.LayoutOrder = 3
+
+	local rosterMiniLabel = Theme.MakeLabel(econRow, "", UDim2.new(0, 0, 0, 20), nil, 14, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontMono)
+	rosterMiniLabel.AutomaticSize = Enum.AutomaticSize.X
+	rosterMiniLabel.TextWrapped = false
+	rosterMiniLabel.LayoutOrder = 4
 
 	-- 6 Primary Ribbon Tabs inside recessed iron bar (558px)
 	local tabBar = Theme.MakeFrame(primaryBar, UDim2.new(0, 558, 0, 38), UDim2.new(0, 260, 0.5, -19), Theme.BgInset, 0)
@@ -256,7 +278,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 
 	-- Right Cluster: Tabular Calendar + Smart Clock Button + Settings (306px, generous 12px gaps)
 	local rightCluster = Theme.MakeFrame(primaryBar, UDim2.new(0, 306, 1, 0), UDim2.new(1, -306, 0, 0), Theme.ChromeIron, 1)
-	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 98, 0, 20), UDim2.new(0, 0, 0, 2), 14, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontUI)
+	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 98, 0, 20), UDim2.new(0, 0, 0, 2), 14, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontMono)
 	local statusLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 98, 0, 20), UDim2.new(0, 0, 0, 23), 14, Theme.Gold, false, Enum.TextXAlignment.Right, Theme.FontUI)
 	local continueBtn = MedievalKit.ForgedButton(rightCluster, "CONTINUE", UDim2.new(0, 138, 0, 38), UDim2.new(0, 110, 0.5, -19), { Variant = "Primary", TextSize = 14 })
 	local cfgBtn = MedievalKit.ForgedButton(rightCluster, "CFG", UDim2.new(0, 46, 0, 38), UDim2.new(1, -46, 0.5, -19), { Variant = "Iron", TextSize = 14 })
@@ -270,7 +292,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	secondaryBar.ZIndex = 16
 	Theme.Padding(secondaryBar, 10, 4)
 
-	local subLinksRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.37, 0, 1, 0), nil, Theme.BgInset, 1)
+	local subLinksRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.35, 0, 1, 0), nil, Theme.BgInset, 1)
 	local slLayout = Instance.new("UIListLayout")
 	slLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -278,7 +300,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	slLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	slLayout.Parent = subLinksRow
 
-	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.34, 0, 1, 0), UDim2.new(0.37, 0, 0, 0), Theme.BgInset, 1)
+	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.35, 0, 1, 0), UDim2.new(0.35, 0, 0, 0), Theme.BgInset, 1)
 	local dlLayout = Instance.new("UIListLayout")
 	dlLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	dlLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -287,7 +309,8 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	dlLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	dlLayout.Parent = deadlinesRow
 
-	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.29, 0, 1, 0), UDim2.new(0.71, 0, 0, 0), Theme.BgInset, 1)
+	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.30, 0, 1, 0), UDim2.new(0.70, 0, 0, 0), Theme.BgInset, 1)
+	sealsRow.ClipsDescendants = true
 	local srLayout = Instance.new("UIListLayout")
 	srLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	srLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -407,12 +430,17 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		local lbl = Theme.MakeLabel(sealsRow, "SEALS", UDim2.new(0, 48, 0, 22), nil, 14, Theme.TextMuted, true, Enum.TextXAlignment.Right, Theme.FontUI)
 		lbl.LayoutOrder = 0
 		for idx, seal in ipairs(seals) do
+			if idx > 2 then break end
 			local chip = MedievalKit.ForgedButton(sealsRow, seal.Label, UDim2.new(0, 0, 0, 26), nil, { Variant = "Iron", TextSize = 14 })
 			chip.AutomaticSize = Enum.AutomaticSize.X
+			chip.TextTruncate = Enum.TextTruncate.AtEnd
 			chip.LayoutOrder = idx
+			local sc = Instance.new("UISizeConstraint")
+			sc.MaxSize = Vector2.new(118, 26)
+			sc.Parent = chip
 			local cPad = Instance.new("UIPadding")
-			cPad.PaddingLeft = UDim.new(0, 12)
-			cPad.PaddingRight = UDim.new(0, 12)
+			cPad.PaddingLeft = UDim.new(0, 8)
+			cPad.PaddingRight = UDim.new(0, 8)
 			cPad.Parent = chip
 			chip.MouseButton1Click:Connect(function()
 				if seal.Kind == "Adventurer" then
@@ -435,7 +463,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 				return
 			end
 		end
-		if #seals >= 3 then
+		if #seals >= 2 then
 			table.remove(seals, 1)
 		end
 		table.insert(seals, seal)
@@ -463,7 +491,8 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		if isClockRunning then
 			stopSmartClock()
 			continueBtn.Text = "CONTINUE"
-			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
+			continueBtn.BackgroundColor3 = Theme.BtnGold
+			continueBtn.TextColor3 = Theme.InkOnGold
 			return
 		end
 		local st = StateStore.Get()
@@ -480,6 +509,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		isClockRunning = true
 		continueBtn.Text = "PAUSE"
 		continueBtn.BackgroundColor3 = Theme.BtnNeutral
+		continueBtn.TextColor3 = Theme.TextPrimary
 
 		task.spawn(function()
 			local steps = 0
@@ -538,9 +568,10 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		local sem = Theme.GetSemantic()
 		local netWk = state.WeeklyPassiveIncome - (state.WeeklyWages + state.WeeklyUpkeep)
 		guildLabel.Text = state.GuildName:upper()
-		econLabel.Text = string.format("%s (%s%s)", StatCalculator.FormatNumber(state.Gold), if netWk >= 0 then "+" else "", StatCalculator.FormatNumber(netWk))
-		econLabel.TextColor3 = if netWk >= 0 then Theme.GoldBright else sem.Danger
-		rosterMiniLabel.Text = string.format("%d/%d", #state.Roster, state.Modifiers.RosterCap)
+		goldValLabel.Text = StatCalculator.FormatNumber(state.Gold)
+		deltaLabel.Text = string.format("(%s%s)", if netWk >= 0 then "+" else "", StatCalculator.FormatNumber(netWk))
+		deltaLabel.TextColor3 = if netWk >= 0 then sem.Positive else sem.Danger
+		rosterMiniLabel.Text = string.format("• %d/%d", #state.Roster, state.Modifiers.RosterCap)
 
 		dateLabel.Text = string.format("Y%d • D%d", state.Year, state.DayOfYear)
 		if state.Calamity and state.Calamity.InOffSeason then
@@ -560,15 +591,19 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		if isClockRunning then
 			continueBtn.Text = "PAUSE"
 			continueBtn.BackgroundColor3 = Theme.BtnNeutral
+			continueBtn.TextColor3 = Theme.TextPrimary
 		elseif state.Calamity and state.Calamity.InOffSeason then
 			continueBtn.Text = "OFF-SEASON"
-			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
+			continueBtn.BackgroundColor3 = Theme.BtnGold
+			continueBtn.TextColor3 = Theme.InkOnGold
 		elseif state.HasUrgentInbox then
 			continueBtn.Text = "URGENT WRIT"
 			continueBtn.BackgroundColor3 = Theme.WaxCrimson
+			continueBtn.TextColor3 = Theme.TextPrimary
 		else
 			continueBtn.Text = "CONTINUE"
-			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
+			continueBtn.BackgroundColor3 = Theme.BtnGold
+			continueBtn.TextColor3 = Theme.InkOnGold
 		end
 
 		for _, id in ipairs(TAB_ORDER) do
