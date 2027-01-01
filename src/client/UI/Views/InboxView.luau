@@ -1,5 +1,9 @@
 --!strict
 
+-- Herald's Dispatches (Phase B: Priority Inbox vs. Non-Blocking Chronicle Split)
+--   Priority / Decree / Poaching writs (Report == nil) -> Warm Aged Parchment (#DFD0B2)
+--   Expedition Reports (Report ~= nil)                 -> Dark Slate-Vellum (#2A2521)
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -8,6 +12,7 @@ local StatCalculator = require(ReplicatedStorage.Shared.Util.StatCalculator)
 local StateStore = require(script.Parent.Parent.Parent.Controllers.StateStore)
 local Theme = require(script.Parent.Parent.Theme)
 local TooltipController = require(script.Parent.Parent.Components.TooltipController)
+local MedievalKit = require(script.Parent.Parent.Components.MedievalKit)
 
 local InboxView = {}
 
@@ -19,11 +24,26 @@ local reportTab: "DataHub" | "BattleLog" = "DataHub"
 
 local function matchesFilter(ev: Types.InboxEvent, filter: InboxFilter): boolean
 	if filter == "Priority" then
-		return (ev.RequiresResponse and not ev.Resolved) or ev.Category == "Calamity" or ev.Category == "System" or ev.Category == "Transfer" or ev.Category == "Poach" or ev.Category == "Morale" or ev.Category == "Retirement" or ev.Category == "Finance"
+		return (ev.RequiresResponse and not ev.Resolved)
+			or ev.Category == "Calamity"
+			or ev.Category == "System"
+			or ev.Category == "Transfer"
+			or ev.Category == "Poach"
+			or ev.Category == "Morale"
+			or ev.Category == "Retirement"
+			or ev.Category == "Finance"
 	elseif filter == "Reports" then
 		return ev.Report ~= nil or ev.Category == "Expedition" or ev.Category == "Milestone"
 	end
 	return false
+end
+
+local function categoryTone(ev: Types.InboxEvent): MedievalKit.ChipTone
+	if ev.RequiresResponse and not ev.Resolved then return "Crimson" end
+	if ev.Category == "Milestone" or ev.Category == "Calamity" then return "Gold" end
+	if ev.Category == "Expedition" then return "Slate" end
+	if ev.Category == "Finance" then return "Verdant" end
+	return "Neutral"
 end
 
 function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, preselectEventId: string?)
@@ -34,22 +54,31 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		activeFilter = "Priority"
 	end
 
-	local left = Theme.MakeOrnatePanel(container, UDim2.new(0.38, -6, 1, 0), nil, Theme.BgPanel, 0.04, false)
-	Theme.Padding(left, 12)
-	Theme.MakeHeaderBanner(left, "Herald's Dispatches", tostring(#state.Inbox) .. " writs • " .. tostring(#(state.Chronicle or {})) .. " chronicle")
+	local urgentCount = 0
+	for _, ev in ipairs(state.Inbox) do
+		if ev.RequiresResponse and not ev.Resolved then
+			urgentCount += 1
+		end
+	end
 
-	-- Filter Pills (Priority / Reports / Chronicle)
-	local filterRow = Theme.MakeFrame(left, UDim2.new(1, 0, 0, 38), UDim2.new(0, 0, 0, 50), Theme.BgPanel, 1)
+	-- Left Pane: Herald's Dispatches
+	local _, leftHead, leftBody = MedievalKit.LedgerPanel(container, "HERALD'S DISPATCHES", UDim2.new(0.38, -6, 1, 0), nil, { GoldBorder = false })
+	Theme.MakeLabel(leftHead, string.format("%d writs • %d log", #state.Inbox, #(state.Chronicle or {})), UDim2.new(1, 0, 1, 0), nil, 14, Theme.TextMuted, false, Enum.TextXAlignment.Right, Theme.FontMono)
+
+	local filterRow = Theme.MakeFrame(leftBody, UDim2.new(1, 0, 0, 34), nil, Theme.ChromeIron, 1)
 	local filters: { InboxFilter } = { "Priority", "Reports", "Chronicle" }
 	for i, fName in ipairs(filters) do
-		local isSel = (activeFilter == fName)
-		local pill = Theme.MakeButton(
+		local pill = MedievalKit.RibbonTab(
 			filterRow,
 			fName,
-			UDim2.new(0.32, -4, 0, 36),
+			activeFilter == fName,
+			UDim2.new(0.32, -2, 0, 30),
 			UDim2.new((i - 1) * 0.34, 0, 0, 0),
-			if isSel then sem.BtnGold else Theme.BgCard,
-			14
+			{
+				TextSize = 14,
+				UseWaxCount = fName == "Priority",
+				Count = if fName == "Priority" then urgentCount else nil,
+			}
 		)
 		pill.MouseButton1Click:Connect(function()
 			activeFilter = fName
@@ -58,30 +87,30 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 	end
 
 	if activeFilter == "Chronicle" then
-		local list = Theme.MakeScrollList(left, UDim2.new(1, 0, 1, -96), UDim2.new(0, 0, 0, 96), 8)
+		local list = Theme.MakeScrollList(leftBody, UDim2.new(1, 0, 1, -42), UDim2.new(0, 0, 0, 42), 8)
 		local chr = state.Chronicle or {}
 		if #chr == 0 then
 			Theme.MakeLabel(list, "No Chronicle entries yet. Advance time to receive world news.", UDim2.new(1, 0, 0, 48), nil, 14, Theme.TextMuted, false)
 		else
 			for i, entry in ipairs(chr) do
-				local c = Theme.MakeFrame(list, UDim2.new(1, 0, 0, 56), nil, Theme.BgCard, 0)
+				local c = Theme.MakeFrame(list, UDim2.new(1, 0, 0, 62), nil, Theme.SlateVellum, 0)
 				c.LayoutOrder = i
-				Theme.Corner(c, 5)
+				Theme.Corner(c, Theme.RadiusCard)
 				Theme.Stroke(c, Theme.Border, 1)
-				Theme.Padding(c, 10, 6)
-				local tCol = if entry.Tag == "Calamity" then sem.Danger elseif entry.Tag == "Rival" then Theme.Gold else sem.Info
-				Theme.MakeLabel(c, string.format("[%s • D%d]", entry.Tag:upper(), entry.Day), UDim2.new(1, 0, 0, 18), nil, 12, tCol, true, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(c, entry.Text, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 18), 13, Theme.TextPrimary, false)
+				Theme.Padding(c, 8, 6)
+				local tone: MedievalKit.ChipTone = if entry.Tag == "Calamity" then "Crimson" elseif entry.Tag == "Rival" then "Gold" else "Slate"
+				MedievalKit.RiskChip(c, entry.Tag:upper(), tone, UDim2.new(0, 102, 0, 20), UDim2.new(0, 0, 0, 0), false)
+				Theme.MakeLabel(c, "D" .. tostring(entry.Day), UDim2.new(0, 56, 0, 20), UDim2.new(1, -56, 0, 0), 14, Theme.TextMuted, true, Enum.TextXAlignment.Right, Theme.FontMono)
+				Theme.MakeLabel(c, entry.Text, UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 22), 14, Theme.TextPrimary, false)
 			end
 		end
-		local right = Theme.MakeOrnatePanel(container, UDim2.new(0.62, -6, 1, 0), UDim2.new(0.38, 6, 0, 0), Theme.BgPanel, 0.04, false)
-		Theme.Padding(right, 16)
-		Theme.MakeHeaderBanner(right, "Chronicle / World Feed", "Non-blocking rumors, rival guild moves, and guild history.")
+
+		local _, _, rightBody = MedievalKit.LedgerPanel(container, "CHRONICLE / WORLD FEED", UDim2.new(0.62, -6, 1, 0), UDim2.new(0.38, 6, 0, 0), { GoldBorder = false })
 		Theme.MakeLabel(
-			right,
-			"Chronicle entries never pause the Smart Clock.\n\nOnly Priority Writs requiring your seal, Wage Day alerts, Vanguard Checkpoints, completed Scouts/Expeditions, and Day 120 Calamity Raid will halt time progression.",
-			UDim2.new(1, 0, 0, 140),
-			UDim2.new(0, 0, 0, 60),
+			rightBody,
+			"Chronicle entries log silently and never pause the Smart Clock.\n\nOnly Priority Writs requiring your seal, Wage Day alerts, Vanguard Checkpoints, completed Scouts/Expeditions, and the Day 120 Calamity Raid halt time progression.",
+			UDim2.new(1, 0, 0, 160),
+			UDim2.new(0, 0, 0, 12),
 			15,
 			Theme.TextSecondary,
 			false
@@ -89,8 +118,7 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		return
 	end
 
-	local list = Theme.MakeScrollList(left, UDim2.new(1, 0, 1, -96), UDim2.new(0, 0, 0, 96), 8)
-
+	local list = Theme.MakeScrollList(leftBody, UDim2.new(1, 0, 1, -42), UDim2.new(0, 0, 0, 42), 8)
 	local filtered: { Types.InboxEvent } = {}
 	for _, ev in ipairs(state.Inbox) do
 		if matchesFilter(ev, activeFilter) then
@@ -113,7 +141,7 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 	end
 
 	if #filtered == 0 then
-		Theme.MakeLabel(list, "No dispatches match this filter.", UDim2.new(1, 0, 0, 48), nil, 15, Theme.TextMuted, false, Enum.TextXAlignment.Center, Theme.FontBody)
+		Theme.MakeLabel(list, "No dispatches match this filter.", UDim2.new(1, 0, 0, 48), nil, 15, Theme.TextMuted, false, Enum.TextXAlignment.Center)
 	end
 
 	for idx, ev in ipairs(filtered) do
@@ -122,51 +150,44 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		local card = Theme.MakeButton(
 			list,
 			"",
-			UDim2.new(1, 0, 0, 76),
+			UDim2.new(1, 0, 0, 78),
 			nil,
-			if isSelected then Theme.BgCardHover elseif isUrgent then Color3.fromRGB(48, 28, 26) else Theme.BgCard,
+			if isSelected then Theme.BgCardHover elseif isUrgent then Color3.fromRGB(54, 28, 26) else Theme.SlateVellum,
 			14
 		)
 		card.LayoutOrder = idx
-		local existingStroke = card:FindFirstChildOfClass("UIStroke")
-		if existingStroke then
-			existingStroke.Color = if isUrgent then sem.Danger elseif isSelected then Theme.BorderGold else Theme.Border
-			existingStroke.Thickness = if isUrgent or isSelected then 1.8 else 1
+		Theme.Corner(card, Theme.RadiusCard)
+		local st = card:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = if isUrgent then Theme.WaxCrimson elseif isSelected then Theme.BorderGold else Theme.Border
+			st.Thickness = if isUrgent or isSelected then 1.6 else 1
 		end
 
-		local badgeColor = if isUrgent then sem.Danger
-			elseif ev.Category == "Milestone" then sem.Gold
-			elseif ev.Category == "Expedition" then sem.Info
-			elseif ev.Category == "Finance" then sem.Positive
-			else Theme.GoldMuted
-
-		if isUrgent or not ev.Read then
-			local seal = Theme.MakeFrame(card, UDim2.new(0, 9, 0, 9), UDim2.new(0, 10, 0, 13), if isUrgent then sem.Danger else sem.Gold, 0)
-			Theme.Corner(seal, 5)
-		end
-
+		MedievalKit.RiskChip(card, ev.Category:upper(), categoryTone(ev), UDim2.new(0, 114, 0, 20), UDim2.new(0, 8, 0, 7), false)
+		local expSuffix = if ev.ExpiresOnDay and not ev.Resolved then (" • " .. tostring(math.max(0, ev.ExpiresOnDay - state.CurrentDay)) .. "d") else ""
 		Theme.MakeLabel(
 			card,
-			string.format("%s  •  %s", ev.Category:upper(), StatCalculator.FormatDate(ev.Day)),
-			UDim2.new(1, -34, 0, 18),
-			UDim2.new(0, if isUrgent or not ev.Read then 26 else 10, 0, 8),
+			StatCalculator.FormatDate(ev.Day) .. expSuffix,
+			UDim2.new(1, -134, 0, 20),
+			UDim2.new(0, 126, 0, 7),
 			14,
-			badgeColor,
-			true,
-			Enum.TextXAlignment.Left,
+			if isUrgent then sem.Danger else Theme.TextMuted,
+			isUrgent,
+			Enum.TextXAlignment.Right,
 			Theme.FontMono
 		)
-		Theme.MakeLabel(
+		local tLbl = Theme.MakeLabel(
 			card,
 			ev.Title,
-			UDim2.new(1, -20, 0, 40),
-			UDim2.new(0, 10, 0, 28),
+			UDim2.new(1, -16, 0, 40),
+			UDim2.new(0, 8, 0, 30),
 			15,
 			if ev.Read then Theme.TextSecondary else Theme.TextPrimary,
 			not ev.Read,
 			Enum.TextXAlignment.Left,
 			Theme.FontDisplay
 		)
+		tLbl.TextTruncate = Enum.TextTruncate.AtEnd
 
 		card.MouseButton1Click:Connect(function()
 			selectedEventId = ev.Id
@@ -178,322 +199,184 @@ function InboxView.Render(container: Frame, state: Types.ClientStateSnapshot, pr
 		end)
 	end
 
-	-- Right Pane: Parchment Missive & Decree
-	local right = Theme.MakeOrnatePanel(container, UDim2.new(0.62, -6, 1, 0), UDim2.new(0.38, 6, 0, 0), Theme.BgParchment, 0.03, true)
-	Theme.Padding(right, 18)
-
+	-- Right Pane
 	if not activeEvent then
-		Theme.MakeLabel(right, "Select a dispatch from the ledger to inspect its seal.", UDim2.new(1, 0, 0, 48), nil, 16, Theme.TextMuted, false, Enum.TextXAlignment.Center, Theme.FontDisplay)
+		local _, _, emptyBody = MedievalKit.LedgerPanel(container, "DISPATCH VIEW", UDim2.new(0.62, -6, 1, 0), UDim2.new(0.38, 6, 0, 0), { GoldBorder = false })
+		Theme.MakeLabel(emptyBody, "Select a dispatch from the ledger to inspect its seal.", UDim2.new(1, 0, 0, 48), nil, 16, Theme.TextMuted, false, Enum.TextXAlignment.Center, Theme.FontDisplay)
 		return
 	end
 
 	local isUrgentActive = activeEvent.RequiresResponse and not activeEvent.Resolved
-	local catColor = if isUrgentActive then sem.Danger
-		elseif activeEvent.Category == "Milestone" then sem.Gold
-		elseif activeEvent.Category == "Expedition" then sem.Info
-		elseif activeEvent.Category == "Finance" then sem.Positive
-		else Theme.GoldMuted
+	local useParchment = (activeEvent.Report == nil)
 
-	Theme.MakeHeraldicBadge(right, activeEvent.Category:upper(), catColor, UDim2.new(0, 0, 0, 0), UDim2.new(0, 128, 0, 26), if isUrgentActive then "Triangle" else "Diamond")
-	Theme.MakeLabel(
-		right,
-		StatCalculator.FormatDate(activeEvent.Day),
-		UDim2.new(0.4, 0, 0, 26),
-		UDim2.new(0.6, 0, 0, 0),
-		14,
-		Theme.GoldMuted,
-		true,
-		Enum.TextXAlignment.Right,
-		Theme.FontMono
-	)
-	Theme.MakeLabel(
-		right,
-		activeEvent.Title,
-		UDim2.new(1, 0, 0, 36),
-		UDim2.new(0, 0, 0, 30),
-		22,
-		Theme.TextPrimary,
-		true,
-		Enum.TextXAlignment.Left,
-		Theme.FontDisplay
-	)
-	Theme.MakeDivider(right, UDim2.new(0, 0, 0, 68), true)
+	if useParchment then
+		-- High-focus document surface: Warm Aged Parchment (#DFD0B2) + Sepia Ink (#261E18)
+		local subText = activeEvent.Category:upper() .. "  •  " .. StatCalculator.FormatDate(activeEvent.Day)
+		if activeEvent.ExpiresOnDay and not activeEvent.Resolved then
+			subText = subText .. string.format("  •  Expires in %dd", math.max(0, activeEvent.ExpiresOnDay - state.CurrentDay))
+		end
+		local _, _, rightBody = MedievalKit.ParchmentCard(
+			container,
+			activeEvent.Title,
+			UDim2.new(0.62, -6, 1, 0),
+			UDim2.new(0.38, 6, 0, 0),
+			{
+				Subtitle = subText,
+				HeaderHeight = 48,
+				WaxSealText = if activeEvent.Resolved then "SEALED" elseif isUrgentActive then "!" else nil,
+				WaxSealStamped = activeEvent.Resolved,
+			}
+		)
 
-	local bodyScroll = Theme.MakeScrollList(right, UDim2.new(1, 0, 1, -148), UDim2.new(0, 0, 0, 82), 10)
-	local bodyLabel = Theme.MakeLabel(bodyScroll, activeEvent.Body, UDim2.new(1, 0, 0, 0), nil, 16, Theme.TextSecondary, false, Enum.TextXAlignment.Left, Theme.FontBody)
+		local bodyScroll = Theme.MakeScrollList(rightBody, UDim2.new(1, 0, 1, -60), nil, 10)
+		local bodyLbl = Theme.MakeLabel(bodyScroll, activeEvent.Body, UDim2.new(1, 0, 0, 0), nil, 16, Theme.InkSepia, false, Enum.TextXAlignment.Left, Theme.FontBody)
+		bodyLbl.AutomaticSize = Enum.AutomaticSize.Y
+		bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
+		bodyLbl.TextStrokeTransparency = 1
+
+		local choiceBar = Theme.MakeFrame(rightBody, UDim2.new(1, 0, 0, 50), UDim2.new(0, 0, 1, -50), Theme.SurfaceParchment, 1)
+		if activeEvent.Choices and not activeEvent.Resolved then
+			local count = #activeEvent.Choices
+			local w = 1 / math.max(1, count)
+			for i, ch in ipairs(activeEvent.Choices) do
+				local variant: MedievalKit.ButtonVariant = if ch.Style == "Success" then "Verdant"
+					elseif ch.Style == "Danger" then "Crimson"
+					elseif ch.Style == "Primary" then "Slate"
+					else "Parchment"
+				local btn = MedievalKit.ForgedButton(choiceBar, ch.Label, UDim2.new(w, -8, 0, 44), UDim2.new((i - 1) * w, 4, 0, 3), { Variant = variant })
+				if ch.Hint then
+					TooltipController.Bind(btn, ch.Label, ch.Hint, "Dispatch Decree")
+				end
+				btn.MouseButton1Click:Connect(function()
+					StateStore.Dispatch("ResolveInbox", { EventId = activeEvent.Id, ChoiceId = ch.Id })
+				end)
+			end
+		elseif activeEvent.Resolved and activeEvent.Choices then
+			MedievalKit.RiskChip(choiceBar, "DECREE SEALED", "Verdant", UDim2.new(0, 168, 0, 28), UDim2.new(0, 0, 0, 10), true)
+		end
+		return
+	end
+
+	-- Expedition Reports stay on high-contrast Dark Slate-Vellum (#2A2521)
+	local _, rightHead, rightBody = MedievalKit.LedgerPanel(container, activeEvent.Title, UDim2.new(0.62, -6, 1, 0), UDim2.new(0.38, 6, 0, 0), { GoldBorder = true })
+	Theme.MakeLabel(rightHead, StatCalculator.FormatDate(activeEvent.Day), UDim2.new(1, 0, 1, 0), nil, 14, Theme.GoldMuted, true, Enum.TextXAlignment.Right, Theme.FontMono)
+
+	local bodyScroll = Theme.MakeScrollList(rightBody, UDim2.new(1, 0, 1, 0), nil, 10)
+	local bodyLabel = Theme.MakeLabel(bodyScroll, activeEvent.Body, UDim2.new(1, 0, 0, 0), nil, 15, Theme.TextSecondary, false, Enum.TextXAlignment.Left, Theme.FontBody)
 	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
 	bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
 
-	-- Expedition Match Rating Table
-	if activeEvent.Report then
-		local rep = activeEvent.Report
-		local rBox = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.06)
-		rBox.AutomaticSize = Enum.AutomaticSize.Y
-		Theme.Corner(rBox, 6)
-		Theme.Stroke(rBox, Theme.BorderGold, 1.2)
-		Theme.Padding(rBox, 12)
-		local rl = Instance.new("UIListLayout")
-		rl.Padding = UDim.new(0, 6)
-		rl.Parent = rBox
+	local rep = activeEvent.Report :: Types.ExpeditionReport
+	local rBox = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.05)
+	rBox.AutomaticSize = Enum.AutomaticSize.Y
+	Theme.Corner(rBox, Theme.RadiusCard)
+	Theme.Stroke(rBox, Theme.BorderGold, 1.2)
+	Theme.Padding(rBox, 12)
+	local rl = Instance.new("UIListLayout")
+	rl.Padding = UDim.new(0, 6)
+	rl.Parent = rBox
 
-		Theme.MakeLabel(rBox, "EXPEDITION MATCH RATINGS (1.0 – 10.0)", UDim2.new(1, 0, 0, 22), nil, 14, sem.Gold, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
-		for _, info in pairs(rep.PartyRatings) do
-			local line = Theme.MakeFrame(rBox, UDim2.new(1, 0, 0, 32), nil, Theme.BgCard, 0.15)
-			Theme.Corner(line, 4)
-			local extra = ""
-			if info.LevelUp then extra = extra .. "  [LVL UP]" end
-			if info.Breakthrough then extra = extra .. "  [LEGENDARY: " .. info.Breakthrough .. "]" end
-			Theme.MakeLabel(
-				line,
-				string.format("  %s (%s)  •  +%d XP%s", info.Name, info.ClassId, info.XpGained, extra),
-				UDim2.new(0.82, 0, 1, 0),
-				nil,
-				14,
-				if info.Breakthrough then sem.Gold else Theme.TextPrimary,
-				info.Breakthrough ~= nil
-			)
-			local rCol = if info.Rating >= 8.0 then sem.Positive elseif info.Rating >= 6.5 then sem.Gold else sem.Warning
-			Theme.MakeLabel(
-				line,
-				string.format("%.1f", info.Rating),
-				UDim2.new(0.16, -8, 1, 0),
-				UDim2.new(0.84, 0, 0, 0),
-				15,
-				rCol,
-				true,
-				Enum.TextXAlignment.Right,
-				Theme.FontMono
-			)
-		end
-
-		if #rep.Injuries > 0 then
-			Theme.MakeLabel(rBox, "INJURIES SUSTAINED", UDim2.new(1, 0, 0, 20), nil, 14, sem.Warning, true)
-			for _, inj in ipairs(rep.Injuries) do
-				Theme.MakeLabel(rBox, string.format("• %s — %s (%d days)", inj.Name, inj.InjuryName, inj.Days), UDim2.new(1, 0, 0, 20), nil, 14, Theme.TextSecondary, false)
-			end
-		end
-		if #rep.Deaths > 0 then
-			Theme.MakeLabel(rBox, "FALLEN IN BATTLE: " .. table.concat(rep.Deaths, ", "), UDim2.new(1, 0, 0, 22), nil, 14, sem.Danger, true)
-		end
-		if #rep.Revivals > 0 then
-			Theme.MakeLabel(rBox, "SAVED BY RELIC: " .. table.concat(rep.Revivals, ", "), UDim2.new(1, 0, 0, 22), nil, 14, sem.Positive, true)
-		end
-
-		if rep.LogSummary and #rep.LogSummary > 0 then
-			local rTabBar = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 34), nil, Theme.BgPanel, 1)
-			local dhBtn = Theme.MakeButton(rTabBar, "DATA HUB", UDim2.new(0.49, -2, 1, 0), nil, if reportTab == "DataHub" then sem.BtnInfo else Theme.BgCard, 13)
-			local blBtn = Theme.MakeButton(rTabBar, string.format("BATTLE LOG (%d)", #rep.LogSummary), UDim2.new(0.49, -2, 1, 0), UDim2.new(0.51, 2, 0, 0), if reportTab == "BattleLog" then sem.BtnGold else Theme.BgCard, 13)
-			dhBtn.MouseButton1Click:Connect(function()
-				reportTab = "DataHub"
-				InboxView.Render(container, StateStore.Get(), selectedEventId)
-			end)
-			blBtn.MouseButton1Click:Connect(function()
-				reportTab = "BattleLog"
-				InboxView.Render(container, StateStore.Get(), selectedEventId)
-			end)
-		end
-
-		if reportTab == "BattleLog" and rep.LogSummary and #rep.LogSummary > 0 then
-			local logBox = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.04)
-			logBox.AutomaticSize = Enum.AutomaticSize.Y
-			Theme.Corner(logBox, 6)
-			Theme.Stroke(logBox, Theme.BorderGold, 1)
-			Theme.Padding(logBox, 10)
-			local lLayout = Instance.new("UIListLayout")
-			lLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			lLayout.Padding = UDim.new(0, 4)
-			lLayout.Parent = logBox
-			for i, entry in ipairs(rep.LogSummary) do
-				local tagCol = if entry.Tag == "BRAVERY" then Theme.Ember
-					elseif entry.Tag == "TACTICS" then Theme.ArcaneBright
-					elseif entry.Tag == "WISDOM" then Theme.Frost
-					elseif entry.Tag == "DEATH" or entry.Tag == "DEATHBLOW" or entry.Tag == "INJURY" then sem.Danger
-					elseif entry.Tag == "CRIT" or entry.Tag == "LEGENDARY" or entry.Tag == "BREAKTHROUGH" or entry.Tag == "LOOT" then Theme.GoldBright
-					elseif entry.Tag == "HEAL" then sem.Positive
-					else Theme.TextSecondary
-				local lbl = Theme.MakeLabel(logBox, string.format("[%s] %s", entry.Tag, entry.Text), UDim2.new(1, 0, 0, 0), nil, 13, tagCol, entry.Tag == "BRAVERY" or entry.Tag == "TACTICS" or entry.Tag == "WISDOM" or entry.Tag == "DEATH" or entry.Tag == "DEATHBLOW", Enum.TextXAlignment.Left, Theme.FontMono)
-				lbl.AutomaticSize = Enum.AutomaticSize.Y
-				lbl.TextWrapped = true
-				lbl.LayoutOrder = i
-			end
-		elseif rep.Analytics then
-			local analytics = rep.Analytics
-
-			local hub = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.06)
-			hub.AutomaticSize = Enum.AutomaticSize.Y
-			Theme.Corner(hub, 6)
-			Theme.Stroke(hub, Theme.BorderGold, 1.2)
-			Theme.Padding(hub, 12)
-			local hubLayout = Instance.new("UIListLayout")
-			hubLayout.Padding = UDim.new(0, 8)
-			hubLayout.Parent = hub
-
-			Theme.MakeLabel(hub, "POST-EXPEDITION DATA HUB", UDim2.new(1, 0, 0, 22), nil, 14, sem.Gold, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
-			Theme.MakeDivider(hub, nil, false)
-
-			local verdictBox = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 0), nil, Theme.BgCard, 0.1)
-			verdictBox.AutomaticSize = Enum.AutomaticSize.Y
-			Theme.Corner(verdictBox, 5)
-			Theme.Stroke(verdictBox, Theme.BorderGold, 1)
-			Theme.Padding(verdictBox, 10)
-			local vl = Instance.new("UIListLayout")
-			vl.Padding = UDim.new(0, 4)
-			vl.Parent = verdictBox
-			local verdictLbl = Theme.MakeLabel(
-				verdictBox,
-				"TACTICAL VERDICT: " .. analytics.TacticalVerdict,
-				UDim2.new(1, 0, 0, 0),
-				nil,
-				14,
-				Theme.TextPrimary,
-				false,
-				Enum.TextXAlignment.Left,
-				Theme.FontBody
-			)
-			verdictLbl.AutomaticSize = Enum.AutomaticSize.Y
-			verdictLbl.TextWrapped = true
-
-			local function kpiChip(parent, label, value, pos)
-				local chip = Theme.MakeFrame(parent, UDim2.new(0.245, -6, 0, 70), pos, Theme.BgCard, 0.1)
-				Theme.Corner(chip, 5)
-				Theme.Stroke(chip, Theme.Border, 1)
-				Theme.MakeLabel(chip, label, UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0, 6), 13, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontUI)
-				Theme.MakeLabel(chip, value, UDim2.new(1, -8, 0, 22), UDim2.new(0, 4, 0, 24), 16, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				return chip
-			end
-
-			local totalHeal = analytics.TotalEffectiveHealing + analytics.TotalOverhealing
-			local ovrPct = totalHeal > 0 and math.floor(analytics.TotalOverhealing / totalHeal * 100) or 0
-
-			local row1 = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 70), nil, nil, 0)
-			row1.BackgroundTransparency = 1
-			kpiChip(row1, "ROUNDS", tostring(analytics.TotalRounds), UDim2.new(0, 0, 0, 0))
-			kpiChip(row1, "ROOMS", analytics.RoomsCleared .. "/" .. analytics.TotalRooms, UDim2.new(0.255, 0, 0, 0))
-			kpiChip(row1, "DAMAGE", tostring(analytics.TotalDamageDealt), UDim2.new(0.51, 0, 0, 0))
-			kpiChip(row1, "MITIGATED", tostring(analytics.TotalDamageMitigated), UDim2.new(0.765, 0, 0, 0))
-
-			local row2 = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 70), nil, nil, 0)
-			row2.BackgroundTransparency = 1
-			kpiChip(row2, "EFF. HEAL", analytics.TotalEffectiveHealing .. " (" .. ovrPct .. "% Ovr)", UDim2.new(0, 0, 0, 0))
-			kpiChip(row2, "SKILLS", tostring(analytics.TotalSkillsCast), UDim2.new(0.255, 0, 0, 0))
-			kpiChip(row2, "INTERRUPTS", tostring(analytics.InterruptsLanded), UDim2.new(0.51, 0, 0, 0))
-			kpiChip(row2, "HAZARD DMG", tostring(analytics.HazardDamageTaken), UDim2.new(0.765, 0, 0, 0))
-
-			local unitList: { Types.UnitCombatAnalytics } = {}
-			for _, u in pairs(analytics.UnitAnalytics) do
-				table.insert(unitList, u)
-			end
-			table.sort(unitList, function(a, b)
-				return a.Rating > b.Rating
-			end)
-
-			local tableCard = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 0), nil, Theme.BgCard, 0.1)
-			tableCard.AutomaticSize = Enum.AutomaticSize.Y
-			Theme.Corner(tableCard, 5)
-			Theme.Stroke(tableCard, Theme.BorderGold, 1)
-			Theme.Padding(tableCard, 10)
-			local tl = Instance.new("UIListLayout")
-			tl.Padding = UDim.new(0, 6)
-			tl.Parent = tableCard
-
-			Theme.MakeLabel(tableCard, "PER-ADVENTURER BREAKDOWN", UDim2.new(1, 0, 0, 20), nil, 13, sem.Gold, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
-
-			local head = Theme.MakeFrame(tableCard, UDim2.new(1, 0, 0, 20), nil, Theme.BgInset, 0.15)
-			Theme.Corner(head, 4)
-			local headers = { "ADVENTURER / ROLE", "DMG", "MIT", "HEAL", "SKL", "INT", "RTG" }
-			local colX = { 0, 0.38, 0.47, 0.56, 0.66, 0.74, 0.83 }
-			local colW = { 0.36, 0.08, 0.08, 0.09, 0.07, 0.08, 0.17 }
-			for i, hText in ipairs(headers) do
-				Theme.MakeLabel(
-					head,
-					hText,
-					UDim2.new(colW[i], -8, 0, 14),
-					UDim2.new(colX[i], 4, 0, 0),
-					12,
-					Theme.TextMuted,
-					true,
-					Enum.TextXAlignment.Left,
-					Theme.FontMono
-				)
-			end
-
-			for _, u in ipairs(unitList) do
-				local row = Theme.MakeFrame(tableCard, UDim2.new(1, 0, 0, 44), nil, nil, 0)
-				row.BackgroundTransparency = 1
-				local nameLbl = Theme.MakeLabel(
-					row,
-					u.Name,
-					UDim2.new(colW[1], -8, 0, 16),
-					UDim2.new(colX[1], 4, 0, 1),
-					14,
-					Theme.TextPrimary,
-					false,
-					Enum.TextXAlignment.Left,
-					Theme.FontDisplay
-				)
-				nameLbl.TextWrapped = false
-				Theme.MakeLabel(
-					row,
-					"(" .. u.RoleName .. ")",
-					UDim2.new(colW[1], -8, 0, 14),
-					UDim2.new(colX[1], 4, 0, 17),
-					12,
-					Theme.TextMuted,
-					false,
-					Enum.TextXAlignment.Left,
-					Theme.FontMono
-				)
-				if u.CauseOfDown then
-					Theme.MakeLabel(
-						row,
-						"DOWN: " .. u.CauseOfDown,
-						UDim2.new(colW[1], -8, 0, 14),
-						UDim2.new(colX[1], 4, 0, 30),
-						12,
-						sem.Danger,
-						false,
-						Enum.TextXAlignment.Left,
-						Theme.FontMono
-					)
-				end
-				local rCol = if u.Rating >= 8.0 then sem.Positive elseif u.Rating >= 6.5 then sem.Gold else sem.Warning
-				Theme.MakeLabel(row, tostring(u.DamageDealt), UDim2.new(colW[2], -8, 0, 16), UDim2.new(colX[2], 4, 0, 14), 15, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(row, tostring(u.DamageMitigated), UDim2.new(colW[3], -8, 0, 16), UDim2.new(colX[3], 4, 0, 14), 15, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(row, tostring(u.EffectiveHealing) .. "/" .. tostring(u.Overhealing), UDim2.new(colW[4], -8, 0, 16), UDim2.new(colX[4], 4, 0, 14), 15, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(row, tostring(u.SkillsCast), UDim2.new(colW[5], -8, 0, 16), UDim2.new(colX[5], 4, 0, 14), 15, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(row, tostring(u.Interrupts), UDim2.new(colW[6], -8, 0, 16), UDim2.new(colX[6], 4, 0, 14), 15, Theme.TextPrimary, false, Enum.TextXAlignment.Left, Theme.FontMono)
-				Theme.MakeLabel(row, string.format("%.1f", u.Rating), UDim2.new(colW[7], -8, 0, 16), UDim2.new(colX[7], 4, 0, 14), 15, rCol, true, Enum.TextXAlignment.Left, Theme.FontMono)
-			end
-		end
+	Theme.MakeLabel(rBox, "EXPEDITION MATCH RATINGS (1.0 - 10.0)", UDim2.new(1, 0, 0, 22), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+	for _, info in pairs(rep.PartyRatings) do
+		local line = Theme.MakeFrame(rBox, UDim2.new(1, 0, 0, 32), nil, Theme.SlateVellum, 0.1)
+		Theme.Corner(line, Theme.RadiusSharp)
+		local extra = ""
+		if info.LevelUp then extra = extra .. " [LVL UP]" end
+		if info.Breakthrough then extra = extra .. " [" .. info.Breakthrough .. "]" end
+		Theme.MakeLabel(line, string.format("  %s (%s) • +%d XP%s", info.Name, info.ClassId, info.XpGained, extra), UDim2.new(0.82, 0, 1, 0), nil, 14, if info.Breakthrough then Theme.GoldBright else Theme.TextPrimary, info.Breakthrough ~= nil)
+		local rCol = if info.Rating >= 8.0 then sem.Positive elseif info.Rating >= 6.5 then Theme.Gold else sem.Warning
+		Theme.MakeLabel(line, string.format("%.1f", info.Rating), UDim2.new(0.16, -8, 1, 0), UDim2.new(0.84, 0, 0, 0), 15, rCol, true, Enum.TextXAlignment.Right, Theme.FontMono)
 	end
 
-	-- Decision Bar (44px+ buttons with delayed hint tooltips)
-	local choiceBar = Theme.MakeFrame(right, UDim2.new(1, 0, 0, 52), UDim2.new(0, 0, 1, -52), Theme.BgPanel, 1)
-	if activeEvent.Choices and not activeEvent.Resolved then
-		local count = #activeEvent.Choices
-		local widthFrac = 1 / math.max(1, count)
-		for i, ch in ipairs(activeEvent.Choices) do
-			local btnColor = if ch.Style == "Success" then sem.BtnPositive
-				elseif ch.Style == "Danger" then sem.BtnDanger
-				elseif ch.Style == "Primary" then sem.BtnInfo
-				else Theme.BtnNeutral
-			local btn = Theme.MakeButton(
-				choiceBar,
-				ch.Label,
-				UDim2.new(widthFrac, -8, 0, 44),
-				UDim2.new((i - 1) * widthFrac, 4, 0, 4),
-				btnColor,
-				14
-			)
-			if ch.Hint then
-				TooltipController.Bind(btn, ch.Label, ch.Hint, "Dispatch Decree")
-			end
-			btn.MouseButton1Click:Connect(function()
-				StateStore.Dispatch("ResolveInbox", { EventId = activeEvent.Id, ChoiceId = ch.Id })
-			end)
+	if #rep.Injuries > 0 then
+		Theme.MakeLabel(rBox, "INJURIES SUSTAINED", UDim2.new(1, 0, 0, 20), nil, 14, sem.Warning, true)
+		for _, inj in ipairs(rep.Injuries) do
+			Theme.MakeLabel(rBox, string.format("- %s: %s (%dd)", inj.Name, inj.InjuryName, inj.Days), UDim2.new(1, 0, 0, 20), nil, 14, Theme.TextSecondary, false)
 		end
-	elseif activeEvent.Resolved and activeEvent.Choices then
-		Theme.MakeHeraldicBadge(choiceBar, "DECREE SEALED", sem.Positive, UDim2.new(0, 0, 0, 10), UDim2.new(0, 162, 0, 30), "Circle")
+	end
+	if #rep.Deaths > 0 then
+		Theme.MakeLabel(rBox, "FALLEN IN BATTLE: " .. table.concat(rep.Deaths, ", "), UDim2.new(1, 0, 0, 22), nil, 14, sem.Danger, true)
+	end
+	if #rep.Revivals > 0 then
+		Theme.MakeLabel(rBox, "SAVED BY RELIC: " .. table.concat(rep.Revivals, ", "), UDim2.new(1, 0, 0, 22), nil, 14, sem.Positive, true)
+	end
+
+	if rep.LogSummary and #rep.LogSummary > 0 then
+		local rTabBar = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 34), nil, Theme.ChromeIron, 1)
+		local dhBtn = MedievalKit.RibbonTab(rTabBar, "Data Hub", reportTab == "DataHub", UDim2.new(0.49, -2, 1, 0), nil, { TextSize = 14 })
+		local blBtn = MedievalKit.RibbonTab(rTabBar, string.format("Battle Log (%d)", #rep.LogSummary), reportTab == "BattleLog", UDim2.new(0.49, -2, 1, 0), UDim2.new(0.51, 2, 0, 0), { TextSize = 14 })
+		dhBtn.MouseButton1Click:Connect(function()
+			reportTab = "DataHub"
+			InboxView.Render(container, StateStore.Get(), selectedEventId)
+		end)
+		blBtn.MouseButton1Click:Connect(function()
+			reportTab = "BattleLog"
+			InboxView.Render(container, StateStore.Get(), selectedEventId)
+		end)
+	end
+
+	if reportTab == "BattleLog" and rep.LogSummary and #rep.LogSummary > 0 then
+		local logBox = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.04)
+		logBox.AutomaticSize = Enum.AutomaticSize.Y
+		Theme.Corner(logBox, Theme.RadiusCard)
+		Theme.Stroke(logBox, Theme.Border, 1)
+		Theme.Padding(logBox, 10)
+		local lLayout = Instance.new("UIListLayout")
+		lLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		lLayout.Padding = UDim.new(0, 4)
+		lLayout.Parent = logBox
+		for i, entry in ipairs(rep.LogSummary) do
+			local tagCol = if entry.Tag == "BRAVERY" then Theme.Ember
+				elseif entry.Tag == "TACTICS" then Theme.SlateBlueText
+				elseif entry.Tag == "WISDOM" then Theme.SlateBlueText
+				elseif entry.Tag == "COMPOSURE" then Theme.GoldBright
+				elseif entry.Tag == "DEATH" or entry.Tag == "DEATHBLOW" or entry.Tag == "INJURY" then sem.Danger
+				elseif entry.Tag == "CRIT" or entry.Tag == "LEGENDARY" or entry.Tag == "BREAKTHROUGH" or entry.Tag == "LOOT" then Theme.GoldBright
+				elseif entry.Tag == "HEAL" then sem.Positive
+				else Theme.TextSecondary
+			local lbl = Theme.MakeLabel(logBox, string.format("[%s] %s", entry.Tag, entry.Text), UDim2.new(1, 0, 0, 0), nil, 14, tagCol, false, Enum.TextXAlignment.Left, Theme.FontMono)
+			lbl.AutomaticSize = Enum.AutomaticSize.Y
+			lbl.TextWrapped = true
+			lbl.LayoutOrder = i
+		end
+	elseif rep.Analytics then
+		local analytics = rep.Analytics
+		local hub = Theme.MakeFrame(bodyScroll, UDim2.new(1, 0, 0, 0), nil, Theme.BgInset, 0.05)
+		hub.AutomaticSize = Enum.AutomaticSize.Y
+		Theme.Corner(hub, Theme.RadiusCard)
+		Theme.Stroke(hub, Theme.Border, 1)
+		Theme.Padding(hub, 12)
+		local hubLayout = Instance.new("UIListLayout")
+		hubLayout.Padding = UDim.new(0, 8)
+		hubLayout.Parent = hub
+
+		Theme.MakeLabel(hub, "POST-EXPEDITION DATA HUB", UDim2.new(1, 0, 0, 22), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+		local verdictLbl = Theme.MakeLabel(hub, "TACTICAL VERDICT: " .. analytics.TacticalVerdict, UDim2.new(1, 0, 0, 0), nil, 14, Theme.TextPrimary, false)
+		verdictLbl.AutomaticSize = Enum.AutomaticSize.Y
+		verdictLbl.TextWrapped = true
+
+		local function kpiChip(parent: Instance, label: string, value: string, pos: UDim2)
+			local chip = Theme.MakeFrame(parent, UDim2.new(0.245, -4, 0, 58), pos, Theme.SlateVellum, 0)
+			Theme.Corner(chip, Theme.RadiusSharp)
+			Theme.Stroke(chip, Theme.Border, 1)
+			Theme.Padding(chip, 6, 4)
+			Theme.MakeLabel(chip, label, UDim2.new(1, 0, 0, 18), nil, 14, Theme.TextMuted, false)
+			Theme.MakeLabel(chip, value, UDim2.new(1, 0, 0, 22), UDim2.new(0, 0, 0, 20), 15, Theme.TextPrimary, true, Enum.TextXAlignment.Left, Theme.FontMono)
+		end
+
+		local r1 = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 58), nil, Theme.BgInset, 1)
+		kpiChip(r1, "ROUNDS", tostring(analytics.TotalRounds), UDim2.new(0, 0, 0, 0))
+		kpiChip(r1, "ROOMS", analytics.RoomsCleared .. "/" .. analytics.TotalRooms, UDim2.new(0.255, 0, 0, 0))
+		kpiChip(r1, "DAMAGE", tostring(analytics.TotalDamageDealt), UDim2.new(0.51, 0, 0, 0))
+		kpiChip(r1, "MITIGATED", tostring(analytics.TotalDamageMitigated), UDim2.new(0.765, 0, 0, 0))
+
+		local r2 = Theme.MakeFrame(hub, UDim2.new(1, 0, 0, 58), nil, Theme.BgInset, 1)
+		local totalHeal = analytics.TotalEffectiveHealing + analytics.TotalOverhealing
+		local ovrPct = if totalHeal > 0 then math.floor(analytics.TotalOverhealing / totalHeal * 100) else 0
+		kpiChip(r2, "EFF. HEAL", analytics.TotalEffectiveHealing .. " (" .. ovrPct .. "%)", UDim2.new(0, 0, 0, 0))
+		kpiChip(r2, "SKILLS", tostring(analytics.TotalSkillsCast), UDim2.new(0.255, 0, 0, 0))
+		kpiChip(r2, "INTERRUPT", tostring(analytics.InterruptsLanded), UDim2.new(0.51, 0, 0, 0))
+		kpiChip(r2, "HAZARDS", tostring(analytics.HazardDamageTaken), UDim2.new(0.765, 0, 0, 0))
 	end
 end
 

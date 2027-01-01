@@ -14,6 +14,8 @@ local StateStore = require(script.Parent.Parent.Controllers.StateStore)
 local SettingsStore = require(script.Parent.Parent.Controllers.SettingsStore)
 local InputPromptService = require(script.Parent.Parent.Controllers.InputPromptService)
 local Theme = require(script.Parent.Theme)
+local AssetRegistry = require(script.Parent.AssetRegistry)
+local MedievalKit = require(script.Parent.Components.MedievalKit)
 
 local NotificationQueue = require(script.Parent.Components.NotificationQueue)
 local TooltipController = require(script.Parent.Components.TooltipController)
@@ -26,6 +28,7 @@ local DungeonsView = require(script.Parent.Views.DungeonsView)
 local MarketView = require(script.Parent.Views.MarketView)
 local FacilitiesView = require(script.Parent.Views.FacilitiesView)
 local WarLedgerView = require(script.Parent.Views.WarLedgerView)
+local StyleGalleryView = require(script.Parent.Views.StyleGalleryView)
 local LiveExpeditionModal = require(script.Parent.Views.LiveExpeditionModal)
 local SettingsModal = require(script.Parent.Views.SettingsModal)
 
@@ -36,7 +39,7 @@ type SubDef = { Id: string, Label: string, IsDrawer: boolean? }
 
 local SUB_NAV: { [PrimaryTab]: { SubDef } } = {
 	Portal = {
-		{ Id = "Portal", Label = "Guild Portal" },
+		{ Id = "Portal", Label = "Guild Dashboard" },
 		{ Id = "Inbox", Label = "Priority Inbox" },
 		{ Id = "Codex", Label = "GuildPedia Tome", IsDrawer = true },
 	},
@@ -79,11 +82,27 @@ local TAB_LABELS: { [PrimaryTab]: string } = {
 local currentTab: PrimaryTab = "Portal"
 local currentSubTab: string = "Portal"
 local preselectExtraId: string? = nil
-local isAdvancingDay = false
 local isClockRunning = false
 local isLiveModalOpen = false
 local isSettingsOpen = false
+local isStyleGalleryOpen = false
+local isChronicleExpanded = false
 local seals: { TomeDrawer.SealEntry } = {}
+
+local externalNavigate: ((tab: string, subTab: string?, extraId: string?) -> ())? = nil
+local externalOpenGallery: (() -> ())? = nil
+
+function AppShell.Navigate(tab: string, subTab: string?, extraId: string?)
+	if externalNavigate then
+		externalNavigate(tab, subTab, extraId)
+	end
+end
+
+function AppShell.OpenStyleGallery()
+	if externalOpenGallery then
+		externalOpenGallery()
+	end
+end
 
 function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSnapshot)
 	local gui = Instance.new("ScreenGui")
@@ -97,27 +116,27 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	uiScale.Scale = SettingsStore.GetEffectiveScale()
 	uiScale.Parent = gui
 
-	-- Full-screen opaque pure-2D Obsidian backdrop with subtle ember top glow
+	-- Candlelit obsidian-walnut desk backdrop with warm muted hearth vignette
 	local backdrop = Theme.MakeFrame(gui, UDim2.new(1, 0, 1, 0), nil, Color3.fromRGB(255, 255, 255), 0)
 	backdrop.Name = "Backdrop"
 	backdrop.ZIndex = 0
 	backdrop.Active = true
-	Theme.ApplyGradient(backdrop, Color3.fromRGB(22, 17, 14), Theme.BgVoid, 90)
+	Theme.ApplyGradient(backdrop, Theme.DeskWalnut, Theme.DeskObsidian, 90)
 
-	local emberGlow = Theme.MakeFrame(backdrop, UDim2.new(1, 0, 0, 160), nil, Color3.fromRGB(255, 255, 255), 0)
-	emberGlow.ZIndex = 1
+	local candleGlow = Theme.MakeFrame(backdrop, UDim2.new(1, 0, 0, 180), nil, Color3.fromRGB(255, 255, 255), 0)
+	candleGlow.ZIndex = 1
 	local eGrad = Instance.new("UIGradient")
-	eGrad.Color = ColorSequence.new(Theme.Ember, Theme.Ember)
+	eGrad.Color = ColorSequence.new(Color3.fromRGB(168, 122, 62), Color3.fromRGB(110, 88, 61))
 	eGrad.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.84),
-		NumberSequenceKeypoint.new(0.55, 0.95),
+		NumberSequenceKeypoint.new(0, 0.88),
+		NumberSequenceKeypoint.new(0.55, 0.96),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	eGrad.Rotation = 90
-	eGrad.Parent = emberGlow
+	eGrad.Parent = candleGlow
 
 	-- Safe Zone Root
-	local safeRoot = Theme.MakeFrame(gui, UDim2.new(1, 0, 1, 0), nil, Theme.BgVoid, 1)
+	local safeRoot = Theme.MakeFrame(gui, UDim2.new(1, 0, 1, 0), nil, Theme.DeskObsidian, 1)
 	safeRoot.Name = "SafeRoot"
 	safeRoot.ZIndex = 1
 	local safePad = Instance.new("UIPadding")
@@ -146,12 +165,11 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	end
 	if initialState.Roster[1] then
 		local topHero = initialState.Roster[1]
-		table.insert(seals, { Id = "adv_" .. topHero.Id, Label = string.split(topHero.Name, " ")[1] .. " (" .. topHero.ClassId .. ")", Kind = "Adventurer", TargetId = topHero.Id })
+		table.insert(seals, { Id = "adv_" .. topHero.Id, Label = string.split(topHero.Name, " ")[1], Kind = "Adventurer", TargetId = topHero.Id })
 	end
-	table.insert(seals, { Id = "tab_exp", Label = "Expeditions", Kind = "Tab", TargetId = "Expeditions" })
 
 	-- Main Chrome Container
-	local chrome = Theme.MakeFrame(safeRoot, UDim2.new(1, 0, 1, 0), UDim2.new(0.5, 0, 0.5, 0), Theme.BgVoid, 1)
+	local chrome = Theme.MakeFrame(safeRoot, UDim2.new(1, 0, 1, 0), UDim2.new(0.5, 0, 0.5, 0), Theme.DeskObsidian, 1)
 	chrome.AnchorPoint = Vector2.new(0.5, 0.5)
 	chrome.ZIndex = 2
 	local maxSize = Instance.new("UISizeConstraint")
@@ -159,99 +177,105 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	maxSize.Parent = chrome
 
 	-- ========================================================================
-	-- TOP CHROME (98px: 58px Primary Bar + 38px Secondary Sub-Nav & Seals Bar)
+	-- TOP CHROME (98px: 58px Primary Iron Bar + 39px Sub-Nav / Deadlines / Seals)
 	-- ========================================================================
-	local topChrome = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 98), nil, Theme.BgPanel, 0.02)
+	local topChrome = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 98), nil, Theme.ChromeIron, 0.01)
 	topChrome.ZIndex = 15
-	Theme.Corner(topChrome, 7)
+	Theme.Corner(topChrome, Theme.RadiusFrame)
 	Theme.Stroke(topChrome, Theme.BorderGold, 1.2)
-	Theme.ApplyGradient(topChrome, Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 196, 184), 90)
+	Theme.ApplyGradient(topChrome, Color3.fromRGB(255, 255, 255), Color3.fromRGB(214, 204, 192), 90)
 
-	local primaryBar = Theme.MakeFrame(topChrome, UDim2.new(1, 0, 0, 58), nil, Theme.BgPanel, 1)
+	local topGlint = Theme.MakeFrame(topChrome, UDim2.new(1, -12, 0, 1), UDim2.new(0, 6, 0, 1), Theme.BorderLight, 0.55)
+	topGlint.ZIndex = 17
+
+	local primaryBar = Theme.MakeFrame(topChrome, UDim2.new(1, 0, 0, 58), nil, Theme.ChromeIron, 1)
 	primaryBar.ZIndex = 16
-	Theme.Padding(primaryBar, 12, 6)
+	Theme.Padding(primaryBar, 10, 6)
 
-	-- Brand Cluster (left, 184px)
-	Theme.MakeHeraldicShield(primaryBar, 34, 38, UDim2.new(0, 0, 0.5, -19))
-	local guildLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 140, 0, 22), UDim2.new(0, 42, 0, 2), 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+	-- Brand + Glanceable Economy / Roster Cluster (left, 256px)
+	AssetRegistry.RenderSlot(primaryBar, "Emblem:Guild", UDim2.new(0, 34, 0, 38), UDim2.new(0, 0, 0.5, -19))
+	local guildLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 212, 0, 20), UDim2.new(0, 42, 0, 1), 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
 	guildLabel.TextTruncate = Enum.TextTruncate.AtEnd
-	local guildSub = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 140, 0, 18), UDim2.new(0, 42, 0, 24), 13, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontMono)
+	local econLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 148, 0, 20), UDim2.new(0, 42, 0, 23), 14, Theme.Gold, true, Enum.TextXAlignment.Left, Theme.FontMono)
+	local rosterMiniLabel = Theme.MakeLabel(primaryBar, "", UDim2.new(0, 64, 0, 20), UDim2.new(0, 190, 0, 23), 14, Theme.TextMuted, false, Enum.TextXAlignment.Left, Theme.FontMono)
 
-	-- 6 Primary Tabs inside carved stone pill bar
-	local tabBar = Theme.MakeFrame(primaryBar, UDim2.new(0, 520, 0, 38), UDim2.new(0, 190, 0.5, -19), Theme.BgInset, 0)
-	Theme.Corner(tabBar, 6)
+	-- 6 Primary Ribbon Tabs inside recessed iron bar (558px)
+	local tabBar = Theme.MakeFrame(primaryBar, UDim2.new(0, 558, 0, 38), UDim2.new(0, 260, 0.5, -19), Theme.BgInset, 0)
+	Theme.Corner(tabBar, Theme.RadiusSharp)
 	Theme.Stroke(tabBar, Theme.Border, 1)
 	Theme.Padding(tabBar, 3, 3)
 	local tabLayout = Instance.new("UIListLayout")
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal
-	tabLayout.Padding = UDim.new(0, 2)
+	tabLayout.Padding = UDim.new(0, 3)
 	tabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	tabLayout.Parent = tabBar
 
 	local tabWidgets: { [PrimaryTab]: { Button: TextButton, Badge: Frame?, BadgeLbl: TextLabel? } } = {}
 
-	-- Command Search Box
-	local searchWrap = Theme.MakeFrame(primaryBar, UDim2.new(1, -1012, 0, 34), UDim2.new(0, 716, 0.5, -17), Theme.BgInset, 0)
+	-- Flex Command Search Box
+	local searchWrap = Theme.MakeFrame(primaryBar, UDim2.new(1, -1108, 0, 34), UDim2.new(0, 824, 0.5, -17), Theme.BgInset, 0)
 	searchWrap.ZIndex = 25
-	Theme.Corner(searchWrap, 5)
+	Theme.Corner(searchWrap, Theme.RadiusSharp)
 	Theme.Stroke(searchWrap, Theme.Border, 1)
 	local searchConstraint = Instance.new("UISizeConstraint")
-	searchConstraint.MinSize = Vector2.new(90, 0)
-	searchConstraint.MaxSize = Vector2.new(240, math.huge)
+	searchConstraint.MinSize = Vector2.new(86, 0)
+	searchConstraint.MaxSize = Vector2.new(220, math.huge)
 	searchConstraint.Parent = searchWrap
 
 	local searchBox = Instance.new("TextBox")
-	searchBox.Size = UDim2.new(1, -28, 1, 0)
+	searchBox.Size = UDim2.new(1, -26, 1, 0)
 	searchBox.Position = UDim2.new(0, 8, 0, 0)
 	searchBox.BackgroundTransparency = 1
 	searchBox.Text = ""
-	searchBox.PlaceholderText = "Search heroes, crypts..."
+	searchBox.PlaceholderText = "Search..."
 	searchBox.PlaceholderColor3 = Theme.TextMuted
 	searchBox.TextColor3 = Theme.TextPrimary
 	searchBox.Font = Theme.FontBody
-	searchBox.TextSize = 13
+	searchBox.TextSize = 14
 	searchBox.TextXAlignment = Enum.TextXAlignment.Left
 	searchBox.ClearTextOnFocus = false
 	searchBox.ZIndex = 26
 	searchBox.Parent = searchWrap
 
-	local slashHint = Theme.MakeLabel(searchWrap, "/", UDim2.new(0, 18, 0, 20), UDim2.new(1, -22, 0.5, -10), 12, Theme.TextMuted, true, Enum.TextXAlignment.Center, Theme.FontMono)
+	local slashHint = Theme.MakeLabel(searchWrap, "/", UDim2.new(0, 18, 0, 20), UDim2.new(1, -22, 0.5, -10), 14, Theme.TextMuted, true, Enum.TextXAlignment.Center, Theme.FontMono)
 	slashHint.ZIndex = 26
 
-	local searchDropdown = Theme.MakeFrame(topChrome, UDim2.new(0, 290, 0, 0), UDim2.new(0, 716, 0, 56), Theme.BgCard, 0)
+	local searchDropdown = Theme.MakeFrame(topChrome, UDim2.new(0, 290, 0, 0), UDim2.new(0, 824, 0, 56), Theme.SlateVellum, 0)
 	searchDropdown.AutomaticSize = Enum.AutomaticSize.Y
 	searchDropdown.ZIndex = 55
 	searchDropdown.Visible = false
-	Theme.Corner(searchDropdown, 6)
+	Theme.Corner(searchDropdown, Theme.RadiusCard)
 	Theme.Stroke(searchDropdown, Theme.BorderGold, 1.2)
 	local sdLayout = Instance.new("UIListLayout")
 	sdLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	sdLayout.Parent = searchDropdown
 
-	-- Right Cluster: Date Pill + Advance Day Ember Button + Settings
-	local rightCluster = Theme.MakeFrame(primaryBar, UDim2.new(0, 288, 1, 0), UDim2.new(1, -288, 0, 0), Theme.BgPanel, 1)
-	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 108, 0, 20), UDim2.new(0, 0, 0, 3), 13, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontUI)
-	local statusLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 108, 0, 18), UDim2.new(0, 0, 0, 22), 12, Theme.Gold, false, Enum.TextXAlignment.Right, Theme.FontMono)
-	local continueBtn = Theme.MakeButton(rightCluster, "ADVANCE DAY", UDim2.new(0, 130, 0, 38), UDim2.new(0, 114, 0.5, -19), Theme.BtnEmber, 13)
-	local cfgBtn = Theme.MakeButton(rightCluster, "CFG", UDim2.new(0, 38, 0, 38), UDim2.new(1, -38, 0.5, -19), Theme.BtnNeutral, 12)
-	TooltipController.Bind(cfgBtn, "Display Settings", "Adjust UI scale, safe zones, colorblind palette, and reduced motion.", InputPromptService.GetPrompt("Settings"))
+	-- Right Cluster: Tabular Calendar + Smart Clock Button + Settings (276px)
+	local rightCluster = Theme.MakeFrame(primaryBar, UDim2.new(0, 276, 1, 0), UDim2.new(1, -276, 0, 0), Theme.ChromeIron, 1)
+	local dateLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 96, 0, 20), UDim2.new(0, 0, 0, 2), 14, Theme.TextPrimary, true, Enum.TextXAlignment.Right, Theme.FontMono)
+	local statusLabel = Theme.MakeLabel(rightCluster, "", UDim2.new(0, 96, 0, 20), UDim2.new(0, 0, 0, 23), 14, Theme.Gold, false, Enum.TextXAlignment.Right, Theme.FontUI)
+	local continueBtn = MedievalKit.ForgedButton(rightCluster, "CONTINUE", UDim2.new(0, 130, 0, 38), UDim2.new(0, 102, 0.5, -19), { Variant = "Primary", TextSize = 14 })
+	local cfgBtn = MedievalKit.ForgedButton(rightCluster, "CFG", UDim2.new(0, 40, 0, 38), UDim2.new(1, -40, 0.5, -19), { Variant = "Iron", TextSize = 14 })
+	TooltipController.Bind(cfgBtn, "Display Settings", "Adjust UI scale, safe zones, colorblind palette, reduced motion, or open UI Style Gallery.", InputPromptService.GetPrompt("Settings"))
 
-	-- Secondary Bar (divider + Sub-Nav + Pinned Seals)
+	-- Secondary Bar (Sub-Nav | Top 2-3 Pinned Deadlines | Quick Seals)
 	local divider = Theme.MakeFrame(topChrome, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 0, 58), Theme.Border, 0.25)
 	divider.ZIndex = 16
 
 	local secondaryBar = Theme.MakeFrame(topChrome, UDim2.new(1, 0, 0, 39), UDim2.new(0, 0, 0, 59), Theme.BgInset, 0.35)
 	secondaryBar.ZIndex = 16
-	Theme.Padding(secondaryBar, 12, 4)
+	Theme.Padding(secondaryBar, 10, 4)
 
 	local subLinksRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.42, 0, 1, 0), nil, Theme.BgInset, 1)
 	local slLayout = Instance.new("UIListLayout")
+	slLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slLayout.FillDirection = Enum.FillDirection.Horizontal
 	slLayout.Padding = UDim.new(0, 6)
 	slLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	slLayout.Parent = subLinksRow
 
-	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.32, 0, 1, 0), UDim2.new(0.42, 0, 0, 0), Theme.BgInset, 1)
+	local deadlinesRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.36, 0, 1, 0), UDim2.new(0.42, 0, 0, 0), Theme.BgInset, 1)
 	local dlLayout = Instance.new("UIListLayout")
 	dlLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	dlLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -260,7 +284,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	dlLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	dlLayout.Parent = deadlinesRow
 
-	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.26, 0, 1, 0), UDim2.new(0.74, 0, 0, 0), Theme.BgInset, 1)
+	local sealsRow = Theme.MakeFrame(secondaryBar, UDim2.new(0.22, 0, 1, 0), UDim2.new(0.78, 0, 0, 0), Theme.BgInset, 1)
 	local srLayout = Instance.new("UIListLayout")
 	srLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	srLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -269,10 +293,83 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 	srLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	srLayout.Parent = sealsRow
 
-	-- Full-Width Content Canvas
-	local contentBasePos = UDim2.new(0, 0, 0, 106)
-	local content = Theme.MakeFrame(chrome, UDim2.new(1, 0, 1, -106), contentBasePos, Theme.BgVoid, 1)
+	-- Main Content Canvas (leaves 36px at bottom for slim Chronicle footer)
+	local contentBasePos = UDim2.new(0, 0, 0, 105)
+	local content = Theme.MakeFrame(chrome, UDim2.new(1, 0, 1, -145), contentBasePos, Theme.DeskObsidian, 1)
 	content.ZIndex = 2
+
+	-- ========================================================================
+	-- SLIM COLLAPSIBLE CHRONICLE / WORLD FEED FOOTER (Non-Blocking)
+	-- ========================================================================
+	local chronicleBar = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 1, -34), Theme.ChromeIron, 0.02)
+	chronicleBar.ZIndex = 24
+	Theme.Corner(chronicleBar, Theme.RadiusSharp)
+	Theme.Stroke(chronicleBar, Theme.Border, 1)
+	Theme.Padding(chronicleBar, 10, 4)
+
+	MedievalKit.RiskChip(chronicleBar, "CHRONICLE", "Slate", UDim2.new(0, 114, 0, 22), UDim2.new(0, 0, 0.5, -11), false)
+	local chronicleLatest = Theme.MakeLabel(
+		chronicleBar,
+		"The guild chronicle awaits your first day's events.",
+		UDim2.new(1, -264, 1, 0),
+		UDim2.new(0, 124, 0, 0),
+		14,
+		Theme.TextSecondary,
+		false,
+		Enum.TextXAlignment.Left,
+		Theme.FontBody
+	)
+	chronicleLatest.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local chronicleToggle = MedievalKit.ForgedButton(chronicleBar, "Feed ▲", UDim2.new(0, 124, 0, 24), UDim2.new(1, -124, 0.5, -12), {
+		Variant = "Iron",
+		TextSize = 14,
+	})
+
+	local chronicleDrawer = Theme.MakeFrame(chrome, UDim2.new(1, 0, 0, 176), UDim2.new(0, 0, 1, -212), Theme.SlateVellum, 0.01)
+	chronicleDrawer.ZIndex = 24
+	chronicleDrawer.Visible = false
+	Theme.Corner(chronicleDrawer, Theme.RadiusFrame)
+	Theme.Stroke(chronicleDrawer, Theme.BorderGold, 1.2)
+	Theme.Padding(chronicleDrawer, 12, 8)
+	Theme.MakeLabel(chronicleDrawer, "WORLD CHRONICLE (NON-BLOCKING FEED)", UDim2.new(1, -140, 0, 22), nil, 14, Theme.GoldBright, true, Enum.TextXAlignment.Left, Theme.FontDisplay)
+	local chronicleList = Theme.MakeScrollList(chronicleDrawer, UDim2.new(1, 0, 1, -26), UDim2.new(0, 0, 0, 26), 6)
+
+	local function renderChronicle(state: Types.ClientStateSnapshot)
+		local entries = state.Chronicle or {}
+		if #entries > 0 then
+			local top = entries[1]
+			chronicleLatest.Text = string.format("[D%d] %s", top.Day, top.Text)
+		else
+			chronicleLatest.Text = "No world rumors logged yet. Advance time to fill the Chronicle."
+		end
+		chronicleToggle.Text = if isChronicleExpanded then string.format("Feed (%d) ▼", #entries) else string.format("Feed (%d) ▲", #entries)
+		chronicleDrawer.Visible = isChronicleExpanded
+
+		if isChronicleExpanded then
+			Theme.ClearChildren(chronicleList)
+			if #entries == 0 then
+				Theme.MakeLabel(chronicleList, "No Chronicle entries yet.", UDim2.new(1, 0, 0, 28), nil, 14, Theme.TextMuted, false)
+			else
+				for i = 1, math.min(20, #entries) do
+					local entry = entries[i]
+					local row = Theme.MakeFrame(chronicleList, UDim2.new(1, 0, 0, 28), nil, Theme.BgInset, 0.25)
+					row.LayoutOrder = i
+					Theme.Corner(row, Theme.RadiusSharp)
+					local tone: MedievalKit.ChipTone = if entry.Tag == "Calamity" then "Crimson" elseif entry.Tag == "Rival" then "Gold" else "Slate"
+					MedievalKit.RiskChip(row, entry.Tag:upper(), tone, UDim2.new(0, 102, 0, 20), UDim2.new(0, 4, 0.5, -10), false)
+					Theme.MakeLabel(row, "D" .. tostring(entry.Day), UDim2.new(0, 48, 1, 0), UDim2.new(0, 112, 0, 0), 14, Theme.TextMuted, true, Enum.TextXAlignment.Left, Theme.FontMono)
+					local txt = Theme.MakeLabel(row, entry.Text, UDim2.new(1, -170, 1, 0), UDim2.new(0, 162, 0, 0), 14, Theme.TextPrimary, false)
+					txt.TextTruncate = Enum.TextTruncate.AtEnd
+				end
+			end
+		end
+	end
+
+	chronicleToggle.MouseButton1Click:Connect(function()
+		isChronicleExpanded = not isChronicleExpanded
+		renderChronicle(StateStore.Get())
+	end)
 
 	-- Mount Global Overlays
 	NotificationQueue.Mount(safeRoot)
@@ -281,13 +378,19 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		NotificationQueue.Push(ok, msg)
 	end)
 
-	local toggleSettings, getSettingsOpen = SettingsModal.Mount(safeRoot, function(open: boolean)
-		isSettingsOpen = open
-	end)
-	cfgBtn.MouseButton1Click:Connect(toggleSettings)
-
 	local renderCurrent: (state: Types.ClientStateSnapshot, animate: boolean?) -> ()
 	local navigate: (tab: string, subTab: string?, extraId: string?) -> ()
+
+	local function openStyleGallery()
+		isStyleGalleryOpen = true
+		TooltipController.Hide()
+		renderCurrent(StateStore.Get(), true)
+	end
+
+	local toggleSettings, getSettingsOpen = SettingsModal.Mount(safeRoot, function(open: boolean)
+		isSettingsOpen = open
+	end, openStyleGallery)
+	cfgBtn.MouseButton1Click:Connect(toggleSettings)
 
 	local function isSealPinned(sealId: string): boolean
 		for _, s in ipairs(seals) do
@@ -298,10 +401,10 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 
 	local function renderSeals()
 		Theme.ClearChildren(sealsRow)
-		local lbl = Theme.MakeLabel(sealsRow, "SEALS:", UDim2.new(0, 48, 0, 22), nil, 11, Theme.TextMuted, true, Enum.TextXAlignment.Right, Theme.FontUI)
+		local lbl = Theme.MakeLabel(sealsRow, "SEALS", UDim2.new(0, 48, 0, 22), nil, 14, Theme.TextMuted, true, Enum.TextXAlignment.Right, Theme.FontUI)
 		lbl.LayoutOrder = 0
 		for idx, seal in ipairs(seals) do
-			local chip = Theme.MakeButton(sealsRow, seal.Label, UDim2.new(0, math.clamp(#seal.Label * 7 + 22, 68, 138), 0, 24), nil, Theme.BgCard, 12)
+			local chip = MedievalKit.ForgedButton(sealsRow, seal.Label, UDim2.new(0, math.clamp(#seal.Label * 7 + 20, 62, 118), 0, 26), nil, { Variant = "Iron", TextSize = 14 })
 			chip.LayoutOrder = idx
 			chip.MouseButton1Click:Connect(function()
 				if seal.Kind == "Adventurer" then
@@ -324,7 +427,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 				return
 			end
 		end
-		if #seals >= 4 then
+		if #seals >= 3 then
 			table.remove(seals, 1)
 		end
 		table.insert(seals, seal)
@@ -351,8 +454,8 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		end
 		if isClockRunning then
 			stopSmartClock()
-			continueBtn.Text = "CONTINUE ›"
-			continueBtn.BackgroundColor3 = Theme.BtnEmber
+			continueBtn.Text = "CONTINUE"
+			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
 			return
 		end
 		local st = StateStore.Get()
@@ -367,15 +470,13 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 			return
 		end
 		isClockRunning = true
-		continueBtn.Text = "PAUSE ■"
+		continueBtn.Text = "PAUSE"
 		continueBtn.BackgroundColor3 = Theme.BtnNeutral
 
 		task.spawn(function()
 			local steps = 0
 			while isClockRunning and steps < 30 and not isLiveModalOpen and not isSettingsOpen do
-				isAdvancingDay = true
 				local res = StateStore.Dispatch("AdvanceDay", {})
-				isAdvancingDay = false
 				steps += 1
 				if not res or not res.Ok then
 					isClockRunning = false
@@ -402,24 +503,18 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		Theme.ClearChildren(subLinksRow)
 		local defs = SUB_NAV[currentTab] or {}
 		for idx, def in ipairs(defs) do
-			local active = (not def.IsDrawer) and (currentSubTab == def.Id)
-			local btn = Theme.MakeButton(
+			local active = (not isStyleGalleryOpen) and (not def.IsDrawer) and (currentSubTab == def.Id)
+			local btn = MedievalKit.RibbonTab(
 				subLinksRow,
 				def.Label,
-				UDim2.new(0, math.clamp(#def.Label * 7 + 26, 92, 152), 0, 26),
+				active,
+				UDim2.new(0, math.clamp(#def.Label * 7 + 26, 108, 166), 0, 28),
 				nil,
-				if active then Theme.BgParchment else Theme.BgInset,
-				12
+				{ TextSize = 14 }
 			)
 			btn.LayoutOrder = idx
-			if active then
-				local s = btn:FindFirstChildOfClass("UIStroke")
-				if s then s.Color = Theme.BorderGold end
-				btn.TextColor3 = Theme.GoldBright
-			else
-				btn.TextColor3 = Theme.TextSecondary
-			end
 			btn.MouseButton1Click:Connect(function()
+				isStyleGalleryOpen = false
 				if def.IsDrawer and def.Id == "Codex" then
 					TomeDrawer.OpenCodex()
 				else
@@ -433,48 +528,55 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 
 	renderCurrent = function(state: Types.ClientStateSnapshot, animate: boolean?)
 		local sem = Theme.GetSemantic()
+		local netWk = state.WeeklyPassiveIncome - (state.WeeklyWages + state.WeeklyUpkeep)
 		guildLabel.Text = state.GuildName:upper()
-		guildSub.Text = string.format("T%d • %s", state.GuildTier, StatCalculator.FormatGold(state.Gold))
-		dateLabel.Text = state.FormattedDate
+		econLabel.Text = string.format("%s (%s%s)", StatCalculator.FormatGold(state.Gold), if netWk >= 0 then "+" else "", StatCalculator.FormatGold(netWk))
+		econLabel.TextColor3 = if netWk >= 0 then Theme.GoldBright else sem.Danger
+		rosterMiniLabel.Text = string.format("%d/%d", #state.Roster, state.Modifiers.RosterCap)
 
+		dateLabel.Text = string.format("Y%d • D%d", state.Year, state.DayOfYear)
 		if state.Calamity and state.Calamity.InOffSeason then
-			statusLabel.Text = "OFF-SEASON"
+			statusLabel.Text = "Off-Season"
 			statusLabel.TextColor3 = Theme.GoldBright
 		elseif state.HasUrgentInbox then
-			statusLabel.Text = "Urgent Writ!"
-			statusLabel.TextColor3 = Theme.AccentRed
+			statusLabel.Text = "Urgent Writ"
+			statusLabel.TextColor3 = sem.Danger
 		elseif #state.ActiveExpeditions > 0 then
-			statusLabel.Text = tostring(#state.ActiveExpeditions) .. " Active Delve"
-			statusLabel.TextColor3 = Theme.ArcaneBright
+			statusLabel.Text = tostring(#state.ActiveExpeditions) .. " Delving"
+			statusLabel.TextColor3 = sem.Info
 		else
-			statusLabel.Text = "Smart Clock Ready"
-			statusLabel.TextColor3 = Theme.Gold
+			statusLabel.Text = "Ready"
+			statusLabel.TextColor3 = sem.Positive
 		end
 
 		if isClockRunning then
-			continueBtn.Text = "PAUSE ■"
+			continueBtn.Text = "PAUSE"
 			continueBtn.BackgroundColor3 = Theme.BtnNeutral
 		elseif state.Calamity and state.Calamity.InOffSeason then
-			continueBtn.Text = "OFF-SEASON ›"
-			continueBtn.BackgroundColor3 = sem.BtnGold
+			continueBtn.Text = "OFF-SEASON"
+			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
 		elseif state.HasUrgentInbox then
-			continueBtn.Text = "URGENT WRIT ›"
-			continueBtn.BackgroundColor3 = sem.BtnGold
+			continueBtn.Text = "URGENT WRIT"
+			continueBtn.BackgroundColor3 = Theme.WaxCrimson
 		else
-			continueBtn.Text = "CONTINUE ›"
-			continueBtn.BackgroundColor3 = Theme.BtnEmber
+			continueBtn.Text = "CONTINUE"
+			continueBtn.BackgroundColor3 = Color3.fromRGB(156, 118, 38)
 		end
 
 		for _, id in ipairs(TAB_ORDER) do
 			local w = tabWidgets[id]
 			if w then
-				local active = (currentTab == id)
-				w.Button.BackgroundColor3 = if active then Theme.BgCardHover else Theme.BgInset
+				local active = (not isStyleGalleryOpen) and (currentTab == id)
+				w.Button.BackgroundColor3 = if active then Theme.SlateVellum else Theme.BgInset
 				w.Button.TextColor3 = if active then Theme.GoldBright else Theme.TextSecondary
 				local stroke = w.Button:FindFirstChildOfClass("UIStroke")
 				if stroke then
 					stroke.Color = if active then Theme.BorderGold else Color3.fromRGB(0, 0, 0)
 					stroke.Transparency = if active then 0 else 1
+				end
+				local bar = w.Button:FindFirstChild("ActiveBar")
+				if bar and bar:IsA("Frame") then
+					bar.BackgroundTransparency = if active then 0 else 1
 				end
 				if id == "Portal" and w.Badge and w.BadgeLbl then
 					local count = state.UnreadInboxCount
@@ -485,27 +587,43 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		end
 
 		renderSubNav()
-		-- Pinned Horizon Deadlines (strictly top 2-3 nearest, uncluttered)
+
+		-- Pinned Horizon Deadlines (strictly top 2-3 nearest)
 		Theme.ClearChildren(deadlinesRow)
 		local pList = state.PinnedDeadlines or {}
 		for idx = 1, math.min(3, #pList) do
 			local dl = pList[idx]
-			local tagCol = if dl.Kind == "Calamity" then sem.Danger
-				elseif dl.Kind == "Salvage" then sem.Warning
-				elseif dl.Kind == "Vanguard" then Theme.Gold
-				elseif dl.Kind == "Wage" then Theme.AccentRed
-				else sem.Info
+			local tone: MedievalKit.ChipTone = if dl.Kind == "Calamity" or dl.Kind == "Wage" then "Crimson"
+				elseif dl.Kind == "Vanguard" then "Gold"
+				else "Slate"
 			local short = string.format("%s %dd", dl.Kind, dl.DaysLeft)
-			local chip = Theme.MakeButton(deadlinesRow, short, UDim2.new(0, math.clamp(#short * 7 + 18, 72, 118), 0, 24), nil, Theme.BgCard, 11)
+			local chip = MedievalKit.RiskChip(deadlinesRow, short, tone, UDim2.new(0, math.clamp(#short * 7 + 28, 92, 134), 0, 26), nil, false)
 			chip.LayoutOrder = idx
-			chip.TextColor3 = tagCol
-			local st = chip:FindFirstChildOfClass("UIStroke")
-			if st then st.Color = tagCol end
-			chip.MouseButton1Click:Connect(function()
+			local hit = Instance.new("TextButton")
+			hit.Size = UDim2.new(1, 0, 1, 0)
+			hit.BackgroundTransparency = 1
+			hit.Text = ""
+			hit.Parent = chip
+			hit.MouseButton1Click:Connect(function()
+				isStyleGalleryOpen = false
 				navigate("WarLedger", "Calendar", nil)
 			end)
 		end
+
 		renderSeals()
+		renderChronicle(state)
+
+		if isStyleGalleryOpen then
+			StyleGalleryView.Render(content, function()
+				isStyleGalleryOpen = false
+				renderCurrent(StateStore.Get(), true)
+			end)
+			if animate then
+				content.Position = contentBasePos
+				Theme.AnimateEnter(content)
+			end
+			return
+		end
 
 		local portalHooks: PortalView.PortalHooks = {
 			OnNavigate = function(tab, sub, extra) navigate(tab, sub, extra) end,
@@ -557,6 +675,7 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 			if t == tab then matched = t break end
 		end
 		if not matched then return end
+		isStyleGalleryOpen = false
 		TooltipController.Hide()
 		currentTab = matched
 		if subTab then
@@ -569,19 +688,26 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		renderCurrent(StateStore.Get(), true)
 	end
 
-	-- Create 6 Primary Tab buttons
+	externalNavigate = navigate
+	externalOpenGallery = openStyleGallery
+
+	-- Create 6 Primary Ribbon Tabs
 	for idx, id in ipairs(TAB_ORDER) do
-		local w = if id == "Portal" then 84 elseif id == "Expeditions" then 96 elseif id == "Recruitment" then 98 elseif id == "WarLedger" then 94 elseif id == "Guildhall" then 84 else 70
-		local btn = Theme.MakeButton(tabBar, TAB_LABELS[id] or id, UDim2.new(0, w, 0, 30), nil, Theme.BgInset, 13)
+		local w = if id == "Portal" then 88 elseif id == "Party" then 66 elseif id == "Expeditions" then 98 elseif id == "Recruitment" then 104 elseif id == "Guildhall" then 84 else 98
+		local btn = MedievalKit.RibbonTab(tabBar, TAB_LABELS[id] or id, currentTab == id, UDim2.new(0, w, 0, 30), nil, {
+			TextSize = 14,
+			UseWaxCount = id == "Portal",
+			Count = if id == "Portal" then initialState.UnreadInboxCount else nil,
+		})
 		btn.LayoutOrder = idx
 		local badge: Frame? = nil
 		local badgeLbl: TextLabel? = nil
 		if id == "Portal" then
-			btn.TextXAlignment = Enum.TextXAlignment.Left
-			local pad = Instance.new("UIPadding")
-			pad.PaddingLeft = UDim.new(0, 12)
-			pad.Parent = btn
-			badge, badgeLbl = Theme.MakeWaxBadge(btn, initialState.UnreadInboxCount, UDim2.new(1, -26, 0.5, -9))
+			local found = btn:FindFirstChild("TabCountBadge")
+			if found and found:IsA("Frame") then
+				badge = found
+				badgeLbl = found:FindFirstChildOfClass("TextLabel")
+			end
 		end
 		tabWidgets[id] = { Button = btn, Badge = badge, BadgeLbl = badgeLbl }
 		btn.MouseButton1Click:Connect(function()
@@ -618,16 +744,19 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		if string.find("guildpedia tome codex help", q, 1, true) then
 			table.insert(results, { Label = "GuildPedia Tome", Kind = "Codex", Run = function() TomeDrawer.OpenCodex() end })
 		end
+		if string.find("ui style gallery showcase kit", q, 1, true) then
+			table.insert(results, { Label = "UI Style Gallery", Kind = "Test", Run = function() openStyleGallery() end })
+		end
 
 		if #results == 0 then
-			Theme.MakeLabel(searchDropdown, "No matching entries.", UDim2.new(1, -16, 0, 30), UDim2.new(0, 8, 0, 0), 13, Theme.TextMuted, false)
+			Theme.MakeLabel(searchDropdown, "No matching entries.", UDim2.new(1, -16, 0, 30), UDim2.new(0, 8, 0, 0), 14, Theme.TextMuted, false)
 		else
 			for i = 1, math.min(6, #results) do
 				local item = results[i]
-				local row = Theme.MakeButton(searchDropdown, "", UDim2.new(1, 0, 0, 32), nil, Theme.BgCard, 13)
+				local row = MedievalKit.ForgedButton(searchDropdown, "", UDim2.new(1, 0, 0, 34), nil, { Variant = "Iron" })
 				row.LayoutOrder = i
-				Theme.MakeLabel(row, item.Label, UDim2.new(1, -90, 1, 0), UDim2.new(0, 10, 0, 0), 13, Theme.TextPrimary, false)
-				Theme.MakeLabel(row, item.Kind:upper(), UDim2.new(0, 76, 1, 0), UDim2.new(1, -82, 0, 0), 11, Theme.Gold, true, Enum.TextXAlignment.Right, Theme.FontMono)
+				Theme.MakeLabel(row, item.Label, UDim2.new(1, -92, 1, 0), UDim2.new(0, 10, 0, 0), 14, Theme.TextPrimary, false)
+				Theme.MakeLabel(row, item.Kind:upper(), UDim2.new(0, 78, 1, 0), UDim2.new(1, -84, 0, 0), 14, Theme.Gold, true, Enum.TextXAlignment.Right, Theme.FontMono)
 				row.MouseButton1Click:Connect(function()
 					searchBox.Text = ""
 					searchDropdown.Visible = false
@@ -676,7 +805,10 @@ function AppShell.Mount(playerGui: PlayerGui, initialState: Types.ClientStateSna
 		elseif kc == Enum.KeyCode.Tab or kc == Enum.KeyCode.ButtonStart then
 			if not isLiveModalOpen then toggleSettings() end
 		elseif kc == Enum.KeyCode.Escape or kc == Enum.KeyCode.ButtonB then
-			if TomeDrawer.IsOpen() then
+			if isStyleGalleryOpen then
+				isStyleGalleryOpen = false
+				renderCurrent(StateStore.Get(), true)
+			elseif TomeDrawer.IsOpen() then
 				TomeDrawer.Close()
 			elseif getSettingsOpen() then
 				toggleSettings()

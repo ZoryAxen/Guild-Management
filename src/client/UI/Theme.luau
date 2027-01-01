@@ -7,50 +7,81 @@ local SettingsStore = require(script.Parent.Parent.Controllers.SettingsStore)
 export type BadgeShape = "Diamond" | "Triangle" | "Square" | "Circle"
 
 local Theme = {
-	-- Ironcrest Ledger: Dark Fantasy Obsidian, Brass, Crimson-Ember & Arcane Teal Palette
-	BgVoid = Color3.fromRGB(11, 9, 8),
-	BgDark = Color3.fromRGB(20, 17, 15),
-	BgInset = Color3.fromRGB(16, 13, 11),
-	BgPanel = Color3.fromRGB(27, 23, 20),
-	BgCard = Color3.fromRGB(35, 30, 26),
-	BgCardHover = Color3.fromRGB(48, 41, 35),
-	BgParchment = Color3.fromRGB(37, 31, 25),
-	CrimsonBanner = Color3.fromRGB(125, 35, 22),
+	-- Candlelit Iron, Slate & Ledger Parchment Palette (Dark Medieval Guild Chronicle)
+	-- Deep Atmosphere & Structural Chrome
+	DeskObsidian = Color3.fromRGB(20, 17, 16),       -- #141110
+	DeskWalnut = Color3.fromRGB(30, 25, 22),         -- #1E1916
+	ChromeIron = Color3.fromRGB(36, 31, 28),         -- #241F1C
+	SlateVellum = Color3.fromRGB(42, 37, 33),        -- #2A2521
+	SurfaceParchment = Color3.fromRGB(223, 208, 178),     -- #DFD0B2 (high-focus documents)
+	SurfaceParchmentEdge = Color3.fromRGB(203, 185, 150), -- #CBB996
 
-	Border = Color3.fromRGB(72, 60, 46),
-	BorderLight = Color3.fromRGB(120, 102, 74),
-	BorderGold = Color3.fromRGB(218, 176, 92),
-	Gold = Color3.fromRGB(226, 184, 87),
-	GoldBright = Color3.fromRGB(247, 215, 124),
-	GoldMuted = Color3.fromRGB(168, 153, 132),
+	-- Legacy Surface Aliases (keep Phase C views compatible)
+	BgVoid = Color3.fromRGB(20, 17, 16),             -- #141110
+	BgDark = Color3.fromRGB(30, 25, 22),             -- #1E1916
+	BgInset = Color3.fromRGB(25, 21, 19),            -- #191513
+	BgPanel = Color3.fromRGB(36, 31, 28),            -- #241F1C
+	BgCard = Color3.fromRGB(42, 37, 33),             -- #2A2521
+	BgCardHover = Color3.fromRGB(53, 46, 40),        -- #352E28
+	BgParchment = Color3.fromRGB(49, 41, 34),        -- #312922 (dark vellum highlight)
+	CrimsonBanner = Color3.fromRGB(142, 36, 32),     -- #8E2420
 
-	Ember = Color3.fromRGB(217, 93, 57),
-	Arcane = Color3.fromRGB(70, 181, 167),
-	ArcaneBright = Color3.fromRGB(106, 224, 207),
-	Frost = Color3.fromRGB(106, 183, 214),
+	-- Brass / Bronze Hairlines & Burnished Gold
+	Border = Color3.fromRGB(110, 88, 61),            -- #6E583D muted brass hairline
+	BorderLight = Color3.fromRGB(154, 125, 84),      -- #9A7D54 bevel glint / rivets
+	BorderGold = Color3.fromRGB(200, 155, 60),       -- #C89B3C burnished gold
+	Gold = Color3.fromRGB(200, 155, 60),             -- #C89B3C
+	GoldBright = Color3.fromRGB(228, 190, 106),      -- #E4BE6A
+	GoldMuted = Color3.fromRGB(168, 148, 118),       -- #A89476
 
-	TextPrimary = Color3.fromRGB(239, 230, 213),
-	TextSecondary = Color3.fromRGB(178, 164, 144),
-	TextMuted = Color3.fromRGB(134, 120, 102),
-	TextOutline = Color3.fromRGB(10, 8, 7),
+	-- Strict 4-Accent Semantic System
+	WaxCrimson = Color3.fromRGB(142, 36, 32),        -- #8E2420 seals / alerts / danger
+	CrimsonText = Color3.fromRGB(214, 92, 84),       -- #D65C54 readable red on slate
+	Verdant = Color3.fromRGB(74, 112, 73),           -- #4A7049 healthy / positive / sabotaged
+	VerdantText = Color3.fromRGB(122, 176, 118),     -- #7AB076 readable green on slate
+	SlateBlue = Color3.fromRGB(79, 109, 133),        -- #4F6D85 scouting / intel / timers
+	SlateBlueText = Color3.fromRGB(134, 176, 208),   -- #86B0D0 readable blue on slate
+
+	Ember = Color3.fromRGB(184, 82, 51),
+	Arcane = Color3.fromRGB(79, 109, 133),
+	ArcaneBright = Color3.fromRGB(134, 176, 208),
+	Frost = Color3.fromRGB(134, 176, 208),
+
+	-- Cream Ink (dark surfaces) & Sepia Ink (parchment surfaces)
+	TextPrimary = Color3.fromRGB(237, 226, 206),     -- #EDE2CE
+	TextSecondary = Color3.fromRGB(184, 170, 149),   -- #B8AA95
+	TextMuted = Color3.fromRGB(142, 127, 107),       -- #8E7F6B
+	InkSepia = Color3.fromRGB(38, 30, 24),           -- #261E18
+	InkSepiaMuted = Color3.fromRGB(90, 74, 59),      -- #5A4A3B
+	TextOutline = Color3.fromRGB(14, 11, 10),
 
 	-- Base semantic colors (prefer Theme.GetSemantic() for colorblind support)
-	AccentGreen = Color3.fromRGB(82, 183, 120),
-	AccentRed = Color3.fromRGB(239, 107, 99),
-	AccentBlue = Color3.fromRGB(106, 183, 214),
-	AccentAmber = Color3.fromRGB(226, 184, 87),
-	AccentPurple = Color3.fromRGB(184, 142, 234),
+	AccentGreen = Color3.fromRGB(122, 176, 118),
+	AccentRed = Color3.fromRGB(214, 92, 84),
+	AccentBlue = Color3.fromRGB(134, 176, 208),
+	AccentAmber = Color3.fromRGB(200, 155, 60),
+	AccentPurple = Color3.fromRGB(164, 132, 188),
 
-	-- Crisp Button Fills
-	BtnGreen = Color3.fromRGB(46, 122, 76),
-	BtnRed = Color3.fromRGB(146, 44, 34),
-	BtnEmber = Color3.fromRGB(156, 52, 30),
-	BtnBlue = Color3.fromRGB(46, 118, 112),
-	BtnGold = Color3.fromRGB(176, 130, 42),
-	BtnNeutral = Color3.fromRGB(38, 32, 27),
-	BtnDisabled = Color3.fromRGB(28, 24, 21),
+	-- Crisp Forged Button Fills
+	BtnGreen = Color3.fromRGB(62, 96, 61),
+	BtnRed = Color3.fromRGB(142, 36, 32),
+	BtnEmber = Color3.fromRGB(142, 46, 32),
+	BtnBlue = Color3.fromRGB(63, 91, 112),
+	BtnGold = Color3.fromRGB(156, 118, 38),
+	BtnNeutral = Color3.fromRGB(48, 41, 36),
+	BtnDisabled = Color3.fromRGB(30, 26, 23),
 
-	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Crisp Modern Gotham + RobotoMono)
+	-- Spacing & Corner Radius Tokens (tight medieval craft)
+	SpaceXS = 4,
+	SpaceSM = 8,
+	SpaceMD = 12,
+	SpaceLG = 16,
+	SpaceXL = 24,
+	RadiusSharp = 2,
+	RadiusCard = 4,
+	RadiusFrame = 4,
+
+	-- Clean Built-In Roblox Fonts (Medieval Serif Display + Legible Sans + Tabular Mono)
 	FontDisplay = Enum.Font.Merriweather,
 	FontUI = Enum.Font.GothamBold,
 	FontBody = Enum.Font.GothamMedium,

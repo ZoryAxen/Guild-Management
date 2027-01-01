@@ -88,13 +88,11 @@ function NotificationQueue.Push(ok: boolean, message: string)
 	nextId += 1
 	local myId = nextId
 
-	local card = Theme.MakeOrnatePanel(host, UDim2.new(0, 420, 0, 50), UDim2.new(1, 30, 1, 0), Theme.BgCard, 0.02, true)
+	local card = Theme.MakeFrame(host, UDim2.new(0, 420, 0, 50), UDim2.new(1, 30, 1, 0), Theme.SlateVellum, 0.02)
 	card.AnchorPoint = Vector2.new(1, 1)
 	card.ZIndex = 56
-	local stroke = card:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = accent
-	end
+	Theme.Corner(card, Theme.RadiusCard)
+	Theme.Stroke(card, accent, 1.3)
 
 	local bar = Theme.MakeFrame(card, UDim2.new(0, 5, 1, -12), UDim2.new(0, 6, 0, 6), accent, 0)
 	bar.ZIndex = 57

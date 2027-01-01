@@ -9,7 +9,8 @@ local SettingsModal = {}
 
 function SettingsModal.Mount(
 	parent: Instance,
-	onOpenChange: ((boolean) -> ())?
+	onOpenChange: ((boolean) -> ())?,
+	onOpenStyleGallery: (() -> ())?
 ): (() -> (), () -> boolean)
 	local overlay = Theme.MakeFrame(parent, UDim2.new(1, 0, 1, 0), nil, Theme.BgVoid, 0.25)
 	overlay.Active = true
@@ -118,10 +119,22 @@ function SettingsModal.Mount(
 			false
 		)
 
-		local closeBtn = Theme.MakeButton(panel, "Close " .. InputPromptService.GetPrompt("Back"), UDim2.new(1, 0, 0, 44), UDim2.new(0, 0, 1, -44), sem.BtnInfo, 15)
-		closeBtn.MouseButton1Click:Connect(function()
-			setOpen(false)
-		end)
+		if onOpenStyleGallery then
+			local galBtn = Theme.MakeButton(panel, "UI Style Gallery", UDim2.new(0.46, -4, 0, 44), UDim2.new(0, 0, 1, -44), Theme.BtnNeutral, 14)
+			galBtn.MouseButton1Click:Connect(function()
+				setOpen(false)
+				onOpenStyleGallery()
+			end)
+			local closeBtn = Theme.MakeButton(panel, "Close " .. InputPromptService.GetPrompt("Back"), UDim2.new(0.54, -4, 0, 44), UDim2.new(0.46, 4, 1, -44), sem.BtnInfo, 15)
+			closeBtn.MouseButton1Click:Connect(function()
+				setOpen(false)
+			end)
+		else
+			local closeBtn = Theme.MakeButton(panel, "Close " .. InputPromptService.GetPrompt("Back"), UDim2.new(1, 0, 0, 44), UDim2.new(0, 0, 1, -44), sem.BtnInfo, 15)
+			closeBtn.MouseButton1Click:Connect(function()
+				setOpen(false)
+			end)
+		end
 	end
 
 	local function toggle()

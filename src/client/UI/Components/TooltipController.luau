@@ -15,11 +15,13 @@ local bodyLabel: TextLabel? = nil
 local activeToken = 0
 
 function TooltipController.Mount(screenGui: ScreenGui)
-	local f = Theme.MakeOrnatePanel(screenGui, UDim2.new(0, 290, 0, 0), UDim2.new(0, 0, 0, 0), Theme.BgParchment, 0.02, true)
+	local f = Theme.MakeFrame(screenGui, UDim2.new(0, 296, 0, 0), UDim2.new(0, 0, 0, 0), Theme.SlateVellum, 0.02)
 	f.Name = "Tooltip"
 	f.AutomaticSize = Enum.AutomaticSize.Y
 	f.Visible = false
 	f.ZIndex = 70
+	Theme.Corner(f, Theme.RadiusCard)
+	Theme.Stroke(f, Theme.BorderGold, 1.2)
 	Theme.Padding(f, 12, 10)
 
 	local layout = Instance.new("UIListLayout")

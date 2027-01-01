@@ -129,15 +129,15 @@ function SettingsStore.GetSemanticPalette(): SemanticPalette
 		}
 	end
 	return {
-		Positive = Color3.fromRGB(102, 208, 136),
-		Danger = Color3.fromRGB(236, 102, 98),
-		Warning = Color3.fromRGB(244, 182, 82),
-		Info = Color3.fromRGB(122, 180, 248),
-		Gold = Color3.fromRGB(242, 204, 106),
-		BtnPositive = Color3.fromRGB(46, 118, 72),
-		BtnDanger = Color3.fromRGB(146, 46, 48),
-		BtnInfo = Color3.fromRGB(52, 94, 148),
-		BtnGold = Color3.fromRGB(162, 118, 38),
+		Positive = Color3.fromRGB(122, 176, 118), -- Aged Verdant (readable on slate)
+		Danger = Color3.fromRGB(214, 92, 84),     -- Crimson Wax (readable on slate)
+		Warning = Color3.fromRGB(217, 162, 67),   -- Tarnished Amber
+		Info = Color3.fromRGB(134, 176, 208),     -- Cold Slate-Blue (readable on slate)
+		Gold = Color3.fromRGB(200, 155, 60),      -- Burnished Gold (#C89B3C)
+		BtnPositive = Color3.fromRGB(62, 96, 61), -- #3E603D
+		BtnDanger = Color3.fromRGB(142, 36, 32),  -- #8E2420
+		BtnInfo = Color3.fromRGB(63, 91, 112),    -- #3F5B70
+		BtnGold = Color3.fromRGB(156, 118, 38),   -- #9C7626
 	}
 end
 
