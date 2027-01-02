@@ -274,7 +274,7 @@ function LiveExpeditionModal.Mount(parent: Instance, onVisibilityChanged: (boole
 		Theme.Corner(fBadge, 5)
 		Theme.Stroke(fBadge, Theme.Border, 1)
 		Theme.Padding(fBadge, 6, 4)
-		Theme.MakeLabel(fBadge, string.format("Front: %d/2  •  Back: %d/3", frontCount, backCount), UDim2.new(1, 0, 0, 18), nil, 12, Theme.Gold, true, Enum.TextXAlignment.Center, Theme.FontMono)
+		Theme.MakeLabel(fBadge, string.format("Front: %d/2  •  Back: %d/2", frontCount, backCount), UDim2.new(1, 0, 0, 18), nil, 12, Theme.Gold, true, Enum.TextXAlignment.Center, Theme.FontMono)
 		Theme.MakeLabel(fBadge, string.format("Flasks: %d", tick.ConsumablesLeft), UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 0, 18), 12, sem.Positive, true, Enum.TextXAlignment.Center, Theme.FontMono)
 
 		-- MAIN RIGHT AREA (x = 204, width = 1 - 204)
@@ -411,7 +411,7 @@ function LiveExpeditionModal.Mount(parent: Instance, onVisibilityChanged: (boole
 				local anim = tick.LastActionAnim
 				local partyZone = Theme.MakeFrame(stageBox, UDim2.new(0.54, -8, 1, 0), nil, Theme.BgVoid, 1)
 
-				Theme.MakeLabel(partyZone, "BACKLINE (3)", UDim2.new(0.49, 0, 0, 18), UDim2.new(0, 0, 0, 0), 11, Theme.Frost, true, Enum.TextXAlignment.Center, Theme.FontMono)
+				Theme.MakeLabel(partyZone, "BACKLINE (2)", UDim2.new(0.49, 0, 0, 18), UDim2.new(0, 0, 0, 0), 11, Theme.Frost, true, Enum.TextXAlignment.Center, Theme.FontMono)
 				Theme.MakeLabel(partyZone, "FRONTLINE (2)", UDim2.new(0.49, 0, 0, 18), UDim2.new(0.51, 0, 0, 0), 11, Theme.Ember, true, Enum.TextXAlignment.Center, Theme.FontMono)
 
 				local backCol = Theme.MakeScrollList(partyZone, UDim2.new(0.49, 0, 1, -22), UDim2.new(0, 0, 0, 22), 6)

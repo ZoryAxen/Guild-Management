@@ -18,8 +18,11 @@ local benchSelection: { [string]: boolean } = {}
 local function ensureBenchSelection(state: Types.ClientStateSnapshot)
 	local relay = state.Calamity.Relay
 	if relay and relay.Stage == "BenchSwap" and next(benchSelection) == nil then
+		local count = 0
 		for _, id in ipairs(relay.ExhaustedIds) do
 			benchSelection[id] = true
+			count += 1
+			if count >= 4 then break end
 		end
 	end
 end
@@ -275,7 +278,7 @@ function WarLedgerView.Render(
 					b.MouseButton1Click:Connect(function()
 						if benchSelection[adv.Id] then
 							benchSelection[adv.Id] = nil
-						elseif #collectSelectedIds() < 5 then
+						elseif #collectSelectedIds() < 4 then
 							benchSelection[adv.Id] = true
 						end
 						WarLedgerView.Render(container, StateStore.Get(), nil, hooks)
@@ -311,7 +314,7 @@ function WarLedgerView.Render(
 				relayBox,
 				if daysLeft > 0
 					then string.format("Raid unlocks on Day %d (%d days remaining). Use the prep window to sabotage Aspects and build bench depth.", cal.RaidDay, daysLeft)
-					else "The Calamity stands at the gate! Assemble up to 5 heroes and launch Stage 1.",
+					else "The Calamity stands at the gate! Assemble up to 4 heroes and launch Stage 1.",
 				UDim2.new(1, 0, 0, 36),
 				UDim2.new(0, 0, 0, 28),
 				14,
@@ -339,7 +342,7 @@ function WarLedgerView.Render(
 					for _, adv in ipairs(state.Roster) do
 						if not adv.IsDead and not adv.Injury and not adv.AssignedExpeditionId then
 							table.insert(party, adv.Id)
-							if #party >= 5 then break end
+							if #party >= 4 then break end
 						end
 					end
 					local res = StateStore.Dispatch("LaunchCalamityStage", {

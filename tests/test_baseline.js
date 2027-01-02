@@ -7,6 +7,7 @@ const {
   scoutMarketListing,
   buyArmoryItem,
   sellInventoryItem,
+  sanitizeFormation,
   runExpedition,
 } = require("./lib/sim");
 
@@ -89,6 +90,29 @@ function run() {
     assert.strictEqual(st.Roster.adv_1.Alive, false);
     assert.strictEqual(st.Roster.adv_1.Equipment.Weapon, null);
     assert.strictEqual(st.Inventory.length, invBefore, "Defeat must destroy party gear");
+  });
+
+  test("4-hero party cap rejects 5-hero squad and accepts 4-hero squad", () => {
+    const st = createInitialState(505);
+    const res5 = runExpedition(st, ["adv_1", "adv_2", "adv_3", "adv_4", "adv_5"]);
+    assert.strictEqual(res5.ok, false);
+    const res4 = runExpedition(st, ["adv_1", "adv_2", "adv_3", "adv_4"]);
+    assert.strictEqual(res4.ok, true);
+  });
+
+  test("Formation cap enforces 2 Frontline / 2 Backline for 4-hero squad", () => {
+    const st = createInitialState(606);
+    const form = sanitizeFormation(st, ["adv_1", "adv_2", "adv_3", "adv_4"], {
+      adv_1: "Front",
+      adv_2: "Front",
+      adv_3: "Front",
+      adv_4: "Front",
+    });
+    const rows = Object.values(form);
+    const front = rows.filter((r) => r === "Front").length;
+    const back = rows.filter((r) => r === "Back").length;
+    assert.strictEqual(front, 2);
+    assert.strictEqual(back, 2);
   });
 
   return passed;

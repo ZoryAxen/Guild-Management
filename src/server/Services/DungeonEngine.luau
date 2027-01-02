@@ -257,14 +257,16 @@ local function sanitizeFormation(
 	local out: { [string]: Types.FormationRow } = {}
 	local frontCount = 0
 	local backCount = 0
-	-- First honor explicit valid requests respecting 2 Front / 3 Back
+	local maxFront = GameConfig.MAX_FRONTLINE
+	local maxBack = GameConfig.MAX_BACKLINE
+	-- First honor explicit valid requests respecting 2 Front / 2 Back
 	if rawFormation then
 		for _, id in ipairs(partyIds) do
 			local req = rawFormation[id]
-			if req == "Front" and frontCount < 2 then
+			if req == "Front" and frontCount < maxFront then
 				out[id] = "Front"
 				frontCount += 1
-			elseif req == "Back" and backCount < 3 then
+			elseif req == "Back" and backCount < maxBack then
 				out[id] = "Back"
 				backCount += 1
 			end
@@ -275,13 +277,13 @@ local function sanitizeFormation(
 		if not out[id] then
 			local adv = state.Roster[id]
 			local preferFront = adv and isFrontlineClass(adv.ClassId)
-			if preferFront and frontCount < 2 then
+			if preferFront and frontCount < maxFront then
 				out[id] = "Front"
 				frontCount += 1
-			elseif backCount < 3 then
+			elseif backCount < maxBack then
 				out[id] = "Back"
 				backCount += 1
-			elseif frontCount < 2 then
+			elseif frontCount < maxFront then
 				out[id] = "Front"
 				frontCount += 1
 			else
@@ -383,8 +385,8 @@ end
 local function makeEnemy(tpl: any, tierScale: number, isBoss: boolean, bossMechanic: any?): any
 	local hpMult = isBoss and 2.6 or (tpl.HpMult or 1.0)
 	local atkMult = isBoss and 2.0 or (tpl.AtkMult or 1.0)
-	local hp = math.floor(100 * hpMult * tierScale)
-	local atk = math.floor(14 * atkMult * tierScale)
+	local hp = math.floor(85 * hpMult * tierScale)
+	local atk = math.floor(12 * atkMult * tierScale)
 	local def = math.floor(8 * (tpl.DefMult or 1.0) * tierScale)
 	return {
 		Id = string.format("enemy_%d", math.random(10000, 99999)),
@@ -2062,7 +2064,7 @@ function DungeonEngine.EstimateExpeditionRisk(
 	end
 
 	local squadOvr = if count > 0 then math.floor(sumOvr / count + 0.5) else 0
-	local partySizeBonus = (count - 3) * 6
+	local partySizeBonus = (count - 2) * 6
 	local roleBonus = (if hasFront then 6 else -8) + (if hasCleric then 5 else 0)
 	local stanceBonus = if tactics and tactics.Stance == "Cautious" then 4 elseif tactics and tactics.Stance == "Aggressive" then -3 else 0
 	local winPct = math.clamp(math.floor(60 + (squadOvr - recOvr) * 2.4 + partySizeBonus + roleBonus + stanceBonus + 0.5), 15, 96)
@@ -2122,8 +2124,9 @@ function DungeonEngine.CreateExpedition(
 			table.insert(uniqueIds, id)
 		end
 	end
-	if #uniqueIds < dungeonDef.MinParty or #uniqueIds > math.min(GameConfig.MAX_PARTY_SIZE, dungeonDef.MaxParty) then
-		return false, string.format("Select between %d and %d adventurers.", dungeonDef.MinParty, dungeonDef.MaxParty), nil
+	local maxParty = math.min(GameConfig.MAX_PARTY_SIZE, dungeonDef.MaxParty)
+	if #uniqueIds < dungeonDef.MinParty or #uniqueIds > maxParty then
+		return false, string.format("Select between %d and %d adventurers.", dungeonDef.MinParty, maxParty), nil
 	end
 
 	-- Sanitize UnitPlans per party member (Point 2)

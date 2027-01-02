@@ -7,7 +7,7 @@ A **Football Manager–inspired Medieval Fantasy Adventurer Guild Manager** buil
 ## 1. Core Loop
 - **Solo FM Career** advancing on a player-paced clock measured in **Years & Days** (`Year 1, Day 1`; `120` days/year, `7` days/week). The term **Season** is reserved exclusively for Online Play.
 - **Daily Cycle**: Clicking **Continue (Next Day)** processes injury recovery, scouting progress, passive Training Grounds growth, morale drift, aging/year rollovers, weekly financial ledgers (wages, upkeep, Treasury income), Auto-Resolve expedition progression, and daily Inbox events. Urgent Inbox events (`RequiresResponse = true`) pause the clock.
-- **Multi-Squad Expeditions**: Dispatch 1–3 concurrent parties of 1–5 adventurers across tiered dungeons (1–6 days) and **3 Major Milestone Expeditions**, using either **Auto** resolution or **Live** tactical command.
+- **Multi-Squad Expeditions**: Dispatch 1–3 concurrent parties of 1–4 adventurers across tiered dungeons (1–6 days) and **3 Major Milestone Expeditions**, using either **Auto** resolution or **Live** tactical command.
 
 ## 2. World & Online Play (Milestone Echo + Veteran Graduation)
 - **Rival Ghost Guilds** appear inside solo play immediately, matched by Guild Tier (seeded in-memory AI pool with player snapshots published via `OnlineService.PublishGhostSnapshot`).

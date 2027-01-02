@@ -10,6 +10,9 @@ const CONFIG = {
   STAT_MAX: 20,
   MARKET_REFRESH_COST: 150,
   ROSTER_CAP: 12,
+  MAX_PARTY_SIZE: 4,
+  MAX_FRONTLINE: 2,
+  MAX_BACKLINE: 2,
 };
 
 function makeAdventurer(rng, id, cls = "Warrior") {
@@ -138,6 +141,7 @@ function runExpedition(state, partyIds, options = {}) {
   const expId = `exp_${state.SeedCounter++}`;
   const party = partyIds.map((id) => state.Roster[id]).filter(Boolean);
   if (party.length === 0) return { ok: false, reason: "Empty party" };
+  if (party.length > CONFIG.MAX_PARTY_SIZE) return { ok: false, reason: "Party exceeds max size" };
 
   for (const adv of party) {
     if (!adv.Alive || adv.AssignedExpeditionId) {
@@ -200,6 +204,46 @@ function runExpedition(state, partyIds, options = {}) {
   return { ok: true, outcome, deadIds };
 }
 
+function sanitizeFormation(state, partyIds, rawFormation) {
+  const out = {};
+  let frontCount = 0;
+  let backCount = 0;
+  const maxFront = CONFIG.MAX_FRONTLINE;
+  const maxBack = CONFIG.MAX_BACKLINE;
+  if (rawFormation) {
+    for (const id of partyIds) {
+      const req = rawFormation[id];
+      if (req === "Front" && frontCount < maxFront) {
+        out[id] = "Front";
+        frontCount++;
+      } else if (req === "Back" && backCount < maxBack) {
+        out[id] = "Back";
+        backCount++;
+      }
+    }
+  }
+  for (const id of partyIds) {
+    if (!out[id]) {
+      const adv = state.Roster[id];
+      const preferFront = adv && (adv.ClassId === "Tank" || adv.ClassId === "Warrior");
+      if (preferFront && frontCount < maxFront) {
+        out[id] = "Front";
+        frontCount++;
+      } else if (backCount < maxBack) {
+        out[id] = "Back";
+        backCount++;
+      } else if (frontCount < maxFront) {
+        out[id] = "Front";
+        frontCount++;
+      } else {
+        out[id] = "Back";
+        backCount++;
+      }
+    }
+  }
+  return out;
+}
+
 module.exports = {
   CONFIG,
   createInitialState,
@@ -209,5 +253,6 @@ module.exports = {
   scoutMarketListing,
   buyArmoryItem,
   sellInventoryItem,
+  sanitizeFormation,
   runExpedition,
 };

@@ -79,7 +79,7 @@ local function ensureFormation(adv: Types.ScoutedAdventurerView): Types.Formatio
 		local preferFront = (adv.ClassId == "Tank" or adv.ClassId == "Warrior")
 		if preferFront and f < 2 then
 			unitFormation[adv.Id] = "Front"
-		elseif b < 3 then
+		elseif b < 2 then
 			unitFormation[adv.Id] = "Back"
 		else
 			unitFormation[adv.Id] = "Front"
@@ -457,7 +457,7 @@ function DungeonsView.Render(
 		Theme.Stroke(formStrip, Theme.BorderGold, 1)
 		Theme.MakeLabel(
 			formStrip,
-			string.format("FORMATION:  Frontline %d/2 (+8%% Mit & Threat)   •   Backline %d/3 (+10%% Mana Efficiency)", fCount, bCount),
+			string.format("FORMATION:  Frontline %d/2 (+8%% Mit & Threat)   •   Backline %d/2 (+10%% Mana Efficiency)", fCount, bCount),
 			UDim2.new(1, -12, 1, 0),
 			UDim2.new(0, 6, 0, 0),
 			12,
@@ -523,7 +523,7 @@ function DungeonsView.Render(
 				)
 				formBtn.MouseButton1Click:Connect(function()
 					local curF, curB = countFormation()
-					if fRow == "Front" and curB < 3 then
+					if fRow == "Front" and curB < 2 then
 						unitFormation[adv.Id] = "Back"
 					elseif fRow == "Back" and curF < 2 then
 						unitFormation[adv.Id] = "Front"

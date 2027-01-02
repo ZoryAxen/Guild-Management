@@ -92,7 +92,7 @@ function RegressionRunner.RunAll(): { Passed: number, Failed: number, Results: {
 	check("Exact 1-20 Core & Mental stats", statsOk)
 
 	-- 2. Auto-Resolve Expedition: Full Turn-by-Turn Log & Consistent Ratings
-	local partyIds = { "reg_adv_1", "reg_adv_2", "reg_adv_3", "reg_adv_4", "reg_adv_5" }
+	local partyIds = { "reg_adv_1", "reg_adv_2", "reg_adv_3", "reg_adv_4" }
 	local okCreate, msgCreate, exp = DungeonEngine.CreateExpedition(st1, "cellar_crypts", partyIds, {
 		Stance = "Balanced",
 		RetreatHpPct = 25,
@@ -102,10 +102,16 @@ function RegressionRunner.RunAll(): { Passed: number, Failed: number, Results: {
 			reg_adv_2 = "Front",
 			reg_adv_3 = "Back",
 			reg_adv_4 = "Back",
-			reg_adv_5 = "Back",
 		},
 	})
-	check("CreateExpedition 5-man 2F/3B", okCreate and exp ~= nil, msgCreate)
+	check("CreateExpedition 4-man 2F/2B", okCreate and exp ~= nil, msgCreate)
+	local stFive = makeFreshMockState()
+	local ok5, msg5 = DungeonEngine.CreateExpedition(stFive, "cellar_crypts", { "reg_adv_1", "reg_adv_2", "reg_adv_3", "reg_adv_4", "reg_adv_5" }, {
+		Stance = "Balanced",
+		RetreatHpPct = 25,
+		Mode = "Auto",
+	})
+	check("CreateExpedition rejects 5-man squad", not ok5, msg5)
 	if exp then
 		DungeonEngine.AdvanceAutoExpeditions(999, st1)
 		local rep: Types.ExpeditionReport? = nil
@@ -123,7 +129,7 @@ function RegressionRunner.RunAll(): { Passed: number, Failed: number, Results: {
 	local preview = DungeonEngine.EstimateExpeditionRisk(st1, "cellar_crypts", partyIds, { Stance = "Balanced", RetreatHpPct = 25, Mode = "Auto" })
 	check("EstimateExpeditionRisk returns valid %", preview.WinChancePct >= 15 and preview.WinChancePct <= 96)
 
-	-- 4. Formation Cap Enforcement (max 2 Front / 3 Back)
+	-- 4. Formation Cap Enforcement (max 2 Front / 2 Back)
 	local st2 = makeFreshMockState()
 	local okF, _, expF = DungeonEngine.CreateExpedition(st2, "cellar_crypts", partyIds, {
 		Stance = "Balanced",
@@ -134,7 +140,6 @@ function RegressionRunner.RunAll(): { Passed: number, Failed: number, Results: {
 			reg_adv_2 = "Front",
 			reg_adv_3 = "Front",
 			reg_adv_4 = "Front",
-			reg_adv_5 = "Front",
 		},
 	})
 	local fCnt, bCnt = 0, 0
@@ -143,7 +148,7 @@ function RegressionRunner.RunAll(): { Passed: number, Failed: number, Results: {
 			if row == "Front" then fCnt += 1 else bCnt += 1 end
 		end
 	end
-	check("Formation cap enforced (2 Front / 3 Back)", fCnt == 2 and bCnt == 3, string.format("got F=%d B=%d", fCnt, bCnt))
+	check("Formation cap enforced (2 Front / 2 Back)", fCnt == 2 and bCnt == 2, string.format("got F=%d B=%d", fCnt, bCnt))
 
 	-- 5. Anti-Softlock: Budget recruits & Emergency Loan
 	local cheapRecruits = 0
